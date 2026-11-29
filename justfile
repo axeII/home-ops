@@ -48,6 +48,14 @@ worktree BRANCH:
     # --no-track keeps origin/main from becoming the upstream, so a bare
     # `git push` can never target main.
     git worktree add --no-track -b "{{ BRANCH }}" "$dir" origin/main
+    root="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+    for p in CLAUDE.md .claude/agents .claude/commands .claude/skills .claude/settings.json; do
+        if [[ ! -e "$root/$p" ]]; then
+            echo "warning: $p is not linked in the main checkout, so this worktree has no copy" >&2
+        elif [[ ! -e "$dir/$p" && ! -L "$dir/$p" ]]; then
+            mkdir -p "$(dirname "$dir/$p")"; ln -s "$root/$p" "$dir/$p"
+        fi
+    done
     mise trust --quiet "$dir/mise.toml"
     # Install what this checkout pins, so a merged tool bump is ready before the
     # first command. Best-effort: the worktree already exists at this point.
