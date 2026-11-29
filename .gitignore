@@ -22,7 +22,12 @@ talosconfig
 .DS_Store
 Thumbs.db
 
-# Claude Code - track agents/skills/commands, ignore local state
+# Claude Code - config is symlinked in from outside the repo, plus local state
+/CLAUDE.md
+/.claude/agents
+/.claude/commands
+/.claude/skills
+/.claude/settings.json
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 

@@ -5,8 +5,8 @@
 #   scripts/worktree-clean.sh --yes    delete it
 #
 # A branch is removed only when every local commit reached a merged PR. It is
-# kept when its worktree has uncommitted or gitignored files, or is the main
-# checkout or the one this runs from.
+# kept when its worktree has uncommitted changes or gitignored files other than
+# symlinks, or is the main checkout or the one this runs from.
 set -euo pipefail
 apply=false
 for arg in "$@"; do
@@ -40,7 +40,8 @@ while read -r branch <&3; do
     elif [[ -n "$real" && -n "$(git -C "$wt" status --porcelain)" ]]; then
         reason="uncommitted changes"
     elif [[ -n "$real" ]] \
-        && ignored="$(git -C "$wt" ls-files --others --ignored --exclude-standard --directory | sed -n 1p)" \
+        && ignored="$(git -C "$wt" ls-files --others --ignored --exclude-standard \
+            | while IFS= read -r f; do [[ -L "$wt/$f" ]] || printf '%s\n' "$f"; done | sed -n 1p)" \
         && [[ -n "$ignored" ]]; then
         reason="gitignored files ($ignored)"
     else
