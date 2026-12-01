@@ -19,4 +19,4 @@ resources:
   - ./jellyfin/ks.yaml
   - ./suwayomi/ks.yaml
   - ./bazarr/ks.yaml
-  - ./libre-closet/ks.yaml
+  - ./wardrowbe/ks.yaml
