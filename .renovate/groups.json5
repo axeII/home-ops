@@ -136,6 +136,15 @@
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
+    {
+      description: "Wardrowbe Group",
+      groupName: "wardrowbe",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/anyesh\\/wardrowbe/"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
 
     {
       description: "Dragonfly Group",
