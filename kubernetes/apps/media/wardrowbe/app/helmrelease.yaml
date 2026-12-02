@@ -255,8 +255,8 @@ spec:
           gatus.home-operations.com/endpoint: |
             path: /
         hostnames:
-          - closet.juno.moe
-        parentRefs:
+          - &host closet.juno.moe
+        parentRefs: &parentRefs
           - name: internal
             namespace: kube-system
             sectionName: https
@@ -271,6 +271,16 @@ spec:
           - backendRefs:
               - identifier: frontend
                 port: *frontendPort
+      wardrobe:
+        hostnames:
+          - wardrobe.juno.moe
+        parentRefs: *parentRefs
+        rules:
+          - filters:
+              - type: RequestRedirect
+                requestRedirect:
+                  hostname: *host
+                  statusCode: 301
     persistence:
       uploads:
         existingClaim: *app
