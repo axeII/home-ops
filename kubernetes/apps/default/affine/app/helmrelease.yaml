@@ -12,90 +12,160 @@ spec:
     namespace: flux-system
   install:
     remediation:
-      retries: -1
+      retries: 3
   upgrade:
     cleanupOnFail: true
     remediation:
+      strategy: rollback
       retries: 3
   values:
     controllers:
       affine:
+        strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
         initContainers:
-          init-db:
-            image:
+          01-init-db:
+            image: &initImage
               repository: ghcr.io/home-operations/postgres-init
               tag: 17.6
+              pullPolicy: IfNotPresent
             env:
               INIT_POSTGRES_UTF8: "true"
             envFrom: &envFrom
               - secretRef:
                   name: affine-secret
-          init-config:
-            dependsOn: init-db
-            image:
-              repository: ghcr.io/toeverything/affine-graphql
-              tag: stable-0ab8655@sha256:b461dd09b968bd2f067e98ed3c4988f4711dd811df7624f19d53c899061c4347
-            command: ["/bin/sh", "-c"]
-            args:
-              - |
-                node ./scripts/self-host-predeploy.js
-            envFrom: &envFrom
-              - secretRef:
-                  name: affine-secret
+          02-init-vector:
+            image: *initImage
+            command:
+              - psql
+              - --set=ON_ERROR_STOP=1
+              - --command=CREATE EXTENSION IF NOT EXISTS vector
+            env:
+              PGHOST: db.internal
+              PGDATABASE: affine
+              PGUSER: postgres
+              PGPASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: affine-secret
+                    key: INIT_POSTGRES_SUPER_PASS
+          03-migrate:
+            image: &image
+              repository: ghcr.io/toeverything/affine
+              tag: 0.27.4@sha256:b649f5ce2384ffdf13c23bccf81d759e15973d59d0b0058af65d895a84373099
+            command:
+              - node
+              - ./scripts/self-host-predeploy.js
+            env: &env
+              TZ: Europe/Paris
+              HOME: /home/node
+              DEPLOYMENT_TYPE: selfhosted
+            envFrom: *envFrom
             resources:
               requests:
                 cpu: 20m
               limits:
                 memory: 1Gi
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
         containers:
           app:
-            image:
-              repository: ghcr.io/toeverything/affine-graphql
-              tag: stable-0ab8655@sha256:b461dd09b968bd2f067e98ed3c4988f4711dd811df7624f19d53c899061c4347
-            env:
-              TZ: "Europe/Paris"
+            image: *image
+            env: *env
             envFrom: *envFrom
             probes:
-              liveness:
+              liveness: &probes
                 enabled: true
-                path: /
-                port: &port 3010
-              readiness:
+                custom: true
+                spec:
+                  httpGet:
+                    path: /info
+                    port: &port 3010
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probes
+              startup:
                 enabled: true
-                path: /
-                port: *port
+                custom: true
+                spec:
+                  httpGet:
+                    path: /info
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 60
             resources:
               requests:
-                cpu: 25m
-                memory: 105M
-        pod:
-          securityContext:
-            # TODO: non root should be done oneday
-            runAsUser: 0
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+            securityContext: *securityContext
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
     service:
       app:
         controller: affine
         ports:
           http:
             port: *port
-    ingress:
+    route:
       app:
-        enabled: true
-        className: internal
-        hosts:
-          - host: &host nt.juno.moe
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts: [*host]
+        annotations:
+          glance/name: AFFiNE
+          glance/show: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/affine.png
+          glance/description: "Notes and whiteboards, local-first."
+          gatus.home-operations.com/endpoint: |
+            path: /info
+        hostnames:
+          - notes.juno.moe
+          - nt.juno.moe
+        parentRefs:
+          - name: internal
+            namespace: kube-system
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
     persistence:
-      workspace:
-        enabled: true
+      data:
         existingClaim: *app
-        globalMounts:
-          - path: /root/.affine
+        advancedMounts:
+          affine:
+            03-migrate:
+              - path: /home/node/.affine
+            app:
+              - path: /home/node/.affine
+      server-config:
+        type: configMap
+        name: affine-configmap
+        advancedMounts:
+          affine:
+            03-migrate:
+              - path: /app/config.json
+                subPath: config.json
+                readOnly: true
+            app:
+              - path: /app/config.json
+                subPath: config.json
+                readOnly: true
+      schema:
+        type: emptyDir
+        advancedMounts:
+          affine:
+            app:
+              - path: /app/src

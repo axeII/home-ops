@@ -1,0 +1,10 @@
+{
+  "$schema": "https://github.com/toeverything/affine/releases/download/v0.27.4/config.schema.json",
+  "server": {
+    "name": "AFFiNE",
+    "externalUrl": "https://notes.juno.moe",
+    "https": true,
+    "host": "notes.juno.moe",
+    "hosts": ["notes.juno.moe", "nt.juno.moe"]
+  }
+}

@@ -6,6 +6,7 @@ namespace: default
 components:
   - ../../components/common
 resources:
+  - ./affine/ks.yaml
   - ./atuin/ks.yaml
   - ./glance/ks.yaml
   - ./karakeep/ks.yaml
