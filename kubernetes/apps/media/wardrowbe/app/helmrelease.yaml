@@ -55,7 +55,7 @@ spec:
             env: &backendEnv
               TZ: Europe/Paris
               HOME: /tmp
-              APP_URL: https://closet.juno.moe
+              APP_URL: https://wardrobe.juno.moe
               REDIS_URL: redis://wardrowbe-redis.media.svc.cluster.local:6379/0
               STORAGE_PATH: /data/uploads
               OIDC_ISSUER_URL: https://id.juno.moe
@@ -146,7 +146,7 @@ spec:
               TZ: Europe/Paris
               HOSTNAME: 0.0.0.0
               PORT: &frontendPort 3000
-              NEXTAUTH_URL: https://closet.juno.moe
+              NEXTAUTH_URL: https://wardrobe.juno.moe
               BACKEND_URL: http://wardrowbe-backend.media.svc.cluster.local:8000
               OIDC_ISSUER_URL: https://id.juno.moe
               OIDC_END_SESSION_URL: https://id.juno.moe/api/oidc/end-session
@@ -255,8 +255,8 @@ spec:
           gatus.home-operations.com/endpoint: |
             path: /
         hostnames:
-          - &host closet.juno.moe
-        parentRefs: &parentRefs
+          - wardrobe.juno.moe
+        parentRefs:
           - name: internal
             namespace: kube-system
             sectionName: https
@@ -271,16 +271,6 @@ spec:
           - backendRefs:
               - identifier: frontend
                 port: *frontendPort
-      wardrobe:
-        hostnames:
-          - wardrobe.juno.moe
-        parentRefs: *parentRefs
-        rules:
-          - filters:
-              - type: RequestRedirect
-                requestRedirect:
-                  hostname: *host
-                  statusCode: 301
     persistence:
       uploads:
         existingClaim: *app
