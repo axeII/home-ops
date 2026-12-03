@@ -24,6 +24,7 @@ spec:
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/parent: wardrowbe
         initContainers:
           01-init-db:
             image:
@@ -137,6 +138,7 @@ spec:
       frontend:
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/id: wardrowbe
         containers:
           app:
             image:
@@ -251,6 +253,7 @@ spec:
         annotations:
           glance/name: Wardrowbe
           glance/show: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/wardrowbe.png
           glance/description: "Wardrobe organizer and outfit planner."
           gatus.home-operations.com/endpoint: |
             path: /
