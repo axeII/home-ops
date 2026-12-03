@@ -47,8 +47,6 @@ spec:
               PAPERLESS_DATA_DIR: /library/data
               PAPERLESS_MEDIA_ROOT: /library/media
               PAPERLESS_CONSUMPTION_DIR: /library/consume
-              PAPERLESS_ENABLE_HTTP_REMOTE_USER: "true"
-              # PAPERLESS_HTTP_REMOTE_USER_HEADER_NAME: HTTP_X_AUTH_REQUEST_EMAIL
               PAPERLESS_OCR_LANGUAGES: ces eng
               PAPERLESS_OCR_LANGUAGE: ces
               PAPERLESS_PORT: &port 8000
