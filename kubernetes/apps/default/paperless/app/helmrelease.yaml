@@ -57,6 +57,8 @@ spec:
               PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://localhost:3000
               PAPERLESS_TIKA_ENDPOINT: http://localhost:9998
               PAPERLESS_URL: https://docs.juno.moe
+              PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
+              PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS: "false"
               USERMAP_UID: 1000
               USERMAP_GID: 1000
             envFrom:
