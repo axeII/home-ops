@@ -13,6 +13,9 @@ spec:
   components:
     - ../../../../components/volsync
     - ../../../../components/keda/nfs-scaler
+  dependsOn:
+    - name: external-secrets-stores
+      namespace: kube-system
   path: ./kubernetes/apps/media/komga/app
   postBuild:
     substitute:
