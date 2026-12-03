@@ -32,6 +32,16 @@ spec:
             env:
               TZ: Europe/Paris
               SERVER_PORT: &port 8080
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_PROVIDER: pocketid
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_CLIENTNAME: Pocket ID
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_SCOPE: openid,email
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_AUTHORIZATIONGRANTTYPE: authorization_code
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_REDIRECTURI: "{baseUrl}/{action}/oauth2/code/{registrationId}"
+              SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_POCKETID_ISSUERURI: https://id.juno.moe
+              SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_POCKETID_USERNAMEATTRIBUTE: sub
+            envFrom:
+              - secretRef:
+                  name: komga-secret
             resources:
               requests:
                 cpu: 15m
