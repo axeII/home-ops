@@ -151,8 +151,8 @@ spec:
             app:
               - path: /home/node/.affine
       server-config:
-        type: configMap
-        name: affine-configmap
+        type: secret
+        name: affine-config
         advancedMounts:
           affine:
             03-migrate:
