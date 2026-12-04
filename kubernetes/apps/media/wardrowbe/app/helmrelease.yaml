@@ -1,0 +1,304 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app wardrowbe
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      backend:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+          glance/parent: wardrowbe
+        initContainers:
+          01-init-db:
+            image:
+              repository: ghcr.io/home-operations/postgres-init
+              tag: 17.6
+            envFrom: &envFrom
+              - secretRef:
+                  name: wardrowbe-secret
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+          02-migrate:
+            image: &backendImage
+              repository: ghcr.io/anyesh/wardrowbe
+              tag: 1.14.0-backend@sha256:9209a0e1ee34b9b643c72f5a1b1f3b4f3d874e68822048772d96d7fea00bb5f5
+            command:
+              - sh
+              - -c
+              - |
+                for i in $(seq 1 30); do
+                  alembic upgrade head && exit 0
+                  echo "Migration failed, retrying in 5s"
+                  sleep 5
+                done
+                exit 1
+            env: &backendEnv
+              TZ: Europe/Paris
+              HOME: /tmp
+              APP_URL: https://wardrobe.juno.moe
+              REDIS_URL: redis://wardrowbe-redis.media.svc.cluster.local:6379/0
+              STORAGE_PATH: /data/uploads
+              OIDC_ISSUER_URL: https://id.juno.moe
+              DEBUG: "false"
+              AI_INTERNAL_ENABLED: "false"
+              TRUSTED_PROXY_COUNT: "1"
+              LOG_LEVEL: INFO
+            envFrom: *envFrom
+            securityContext: *securityContext
+          03-numba-cache:
+            image: *backendImage
+            command:
+              - cp
+              - -R
+              - /opt/numba_cache/.
+              - /numba-cache/
+            securityContext: *securityContext
+        containers:
+          app:
+            image: *backendImage
+            env: *backendEnv
+            envFrom: *envFrom
+            probes:
+              liveness: &backendProbes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: &backendPort 8000
+                  periodSeconds: 20
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *backendProbes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *backendPort
+                  periodSeconds: 5
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+            securityContext: *securityContext
+          worker:
+            image: *backendImage
+            args:
+              - arq
+              - app.workers.worker.WorkerSettings
+            env: *backendEnv
+            envFrom: *envFrom
+            resources:
+              requests:
+                cpu: 5m
+                memory: 96Mi
+              limits:
+                memory: 512Mi
+            securityContext: *securityContext
+          image-worker:
+            image: *backendImage
+            args:
+              - arq
+              - app.workers.image_worker.ImageWorkerSettings
+            env: *backendEnv
+            envFrom: *envFrom
+            resources:
+              requests:
+                cpu: 5m
+                memory: 96Mi
+              limits:
+                memory: 1Gi
+            securityContext: *securityContext
+      frontend:
+        annotations:
+          reloader.stakater.com/auto: "true"
+          glance/id: wardrowbe
+        containers:
+          app:
+            image:
+              repository: ghcr.io/anyesh/wardrowbe
+              tag: 1.14.0-frontend@sha256:686b4ac97c45e582126364ecb3c291a449bd17f6126b7cdc701f783a718f6c36
+            env:
+              TZ: Europe/Paris
+              HOSTNAME: 0.0.0.0
+              PORT: &frontendPort 3000
+              NEXTAUTH_URL: https://wardrobe.juno.moe
+              BACKEND_URL: http://wardrowbe-backend.media.svc.cluster.local:8000
+              OIDC_ISSUER_URL: https://id.juno.moe
+              OIDC_END_SESSION_URL: https://id.juno.moe/api/oidc/end-session
+              DEV_MODE: "false"
+              NEXTAUTH_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: wardrowbe-secret
+                    key: NEXTAUTH_SECRET
+              OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: wardrowbe-secret
+                    key: OIDC_CLIENT_ID
+              OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: wardrowbe-secret
+                    key: OIDC_CLIENT_SECRET
+            probes:
+              liveness: &frontendProbes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: *frontendPort
+                  periodSeconds: 20
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *frontendProbes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: *frontendPort
+                  periodSeconds: 5
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 5m
+                memory: 96Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              runAsUser: 1001
+              runAsGroup: 1001
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+      redis:
+        containers:
+          app:
+            image:
+              repository: docker.io/library/redis
+              tag: 8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+            args:
+              - --save
+              - ""
+              - --appendonly
+              - "no"
+              - --maxmemory
+              - 64mb
+              - --maxmemory-policy
+              - noeviction
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 128Mi
+            securityContext: *securityContext
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+    service:
+      frontend:
+        controller: frontend
+        ports:
+          http:
+            port: *frontendPort
+      backend:
+        controller: backend
+        ports:
+          http:
+            port: *backendPort
+      redis:
+        controller: redis
+        ports:
+          redis:
+            port: 6379
+    route:
+      app:
+        annotations:
+          glance/name: Wardrowbe
+          glance/show: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/wardrowbe.png
+          glance/description: "Wardrobe organizer and outfit planner."
+          gatus.home-operations.com/endpoint: |
+            path: /
+        hostnames:
+          - wardrobe.juno.moe
+        parentRefs:
+          - name: internal
+            namespace: kube-system
+            sectionName: https
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /api/v1
+            backendRefs:
+              - identifier: backend
+                port: *backendPort
+          - backendRefs:
+              - identifier: frontend
+                port: *frontendPort
+    persistence:
+      uploads:
+        existingClaim: *app
+        advancedMounts:
+          backend:
+            app: &uploads
+              - path: /data/uploads
+            worker: *uploads
+            image-worker: *uploads
+      numba-cache:
+        type: emptyDir
+        advancedMounts:
+          backend:
+            03-numba-cache:
+              - path: /numba-cache
+            app: &numbaCache
+              - path: /opt/numba_cache
+            image-worker: *numbaCache
+      next-cache:
+        type: emptyDir
+        advancedMounts:
+          frontend:
+            app:
+              - path: /app/.next/cache
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

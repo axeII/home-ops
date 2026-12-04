@@ -39,6 +39,8 @@ spec:
               DISABLE_NEW_RELEASE_CHECK: true
               COREPACK_INTEGRITY_KEYS: 0
               DISABLE_PASSWORD_AUTH: false
+              OAUTH_WELLKNOWN_URL: https://id.juno.moe/.well-known/openid-configuration
+              OAUTH_PROVIDER_NAME: Pocket ID
             envFrom:
               - secretRef:
                   name: karakeep-secret
@@ -100,7 +102,7 @@ spec:
           app:
             image:
               repository: docker.io/getmeili/meilisearch
-              tag: v1.58.0
+              tag: v1.59.0
             args:
               - /bin/meilisearch
               - --upgrade-db

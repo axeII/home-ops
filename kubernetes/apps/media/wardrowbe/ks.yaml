@@ -3,7 +3,7 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app libre-closet
+  name: &app wardrowbe
   namespace: &namespace media
 spec:
   targetNamespace: *namespace
@@ -20,11 +20,11 @@ spec:
     - name: external-secrets-stores
       namespace: kube-system
   interval: 1h
-  path: ./kubernetes/apps/media/libre-closet/app
+  path: ./kubernetes/apps/media/wardrowbe/app
   postBuild:
     substitute:
       APP: *app
-      VOLSYNC_CAPACITY: 2Gi
+      VOLSYNC_CAPACITY: 5Gi
   prune: true
   retryInterval: 2m
   sourceRef:
