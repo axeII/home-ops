@@ -59,6 +59,7 @@ spec:
               PAPERLESS_URL: https://docs.juno.moe
               PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
               PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS: "false"
+              PAPERLESS_SESSION_COOKIE_AGE: "86400"
               USERMAP_UID: 1000
               USERMAP_GID: 1000
             envFrom:
