@@ -41,7 +41,6 @@ spec:
               DISABLE_PASSWORD_AUTH: false
               OAUTH_WELLKNOWN_URL: https://id.juno.moe/.well-known/openid-configuration
               OAUTH_PROVIDER_NAME: Pocket ID
-              OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING: true
             envFrom:
               - secretRef:
                   name: karakeep-secret
