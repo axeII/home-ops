@@ -141,6 +141,50 @@ hr-restart:
 flux-check:
     flux check --pre
 
+# ─── Secrets ─────────────────────────────────────────────────────────────────
+
+# Re-read an app's ExternalSecrets from 1Password now instead of at their next refresh (APP is e.g. karakeep)
+[group('secrets')]
+secret-sync APP:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Flux labels every object of an app with app.kubernetes.io/name, which also
+    # catches its -volsync secret. The name match covers the few without it.
+    targets="$(kubectl get externalsecrets --all-namespaces --output json \
+        | jq -r --arg app "$1" '.items[]
+            | select(.metadata.labels["app.kubernetes.io/name"] == $app or .metadata.name == $app)
+            | "\(.metadata.namespace) \(.metadata.name) \(.status.refreshTime // "")"')"
+    if [[ -z "$targets" ]]; then
+        echo "no ExternalSecret named $1 or labelled app.kubernetes.io/name=$1" >&2
+        exit 1
+    fi
+    stamp="$(date +%s)"
+    while read -r ns name _; do
+        kubectl --namespace "$ns" annotate externalsecret "$name" force-sync="$stamp" --overwrite >/dev/null
+    done <<<"$targets"
+    # A failed sync leaves refreshTime alone, so an unchanged one after 30 s
+    # means the sync failed or never ran; the Ready condition says which.
+    rc=0
+    while read -r ns name before; do
+        for _ in {1..30}; do
+            es="$(kubectl --namespace "$ns" get externalsecret "$name" --output json)"
+            after="$(jq -r '.status.refreshTime // ""' <<<"$es")"
+            [[ "$after" != "$before" ]] && break
+            sleep 1
+        done
+        state="$(jq -r '.status.conditions[]? | select(.type == "Ready") | "\(.status) \(.reason): \(.message)"' <<<"$es")"
+        if [[ "$after" == "$before" ]]; then
+            echo "$ns/$name: no new sync within 30 s. $state" >&2
+            rc=1
+        elif [[ "$state" != True* ]]; then
+            echo "$ns/$name: $state" >&2
+            rc=1
+        else
+            echo "$ns/$name: synced"
+        fi
+    done <<<"$targets"
+    exit "$rc"
+
 # ─── Cluster status ──────────────────────────────────────────────────────────
 
 # List nodes
