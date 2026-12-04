@@ -6,5 +6,8 @@
     "https": true,
     "host": "notes.juno.moe",
     "hosts": ["notes.juno.moe", "nt.juno.moe"]
+  },
+  "auth": {
+    "allowSignup": false
   }
 }
