@@ -44,6 +44,7 @@ spec:
               SONARR__AUTH__REQUIRED: Enabled
               SONARR__LOG__LEVEL: info
               SONARR__SERVER__PORT: &port 8989
+              SONARR__SERVER__TRUSTEDNETWORKS: 10.42.0.0/16,192.168.69.0/24
               SONARR__UPDATE__BRANCH: develop
               TZ: Europe/Paris
             envFrom: *envFrom
