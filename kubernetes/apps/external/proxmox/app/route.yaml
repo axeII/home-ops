@@ -18,7 +18,7 @@ spec:
       namespace: kube-system
       sectionName: https
   hostnames:
-    - pxm.juno.moe
+    - proxmox.juno.moe
   rules:
     - matches:
         - path:
