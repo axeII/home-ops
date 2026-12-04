@@ -45,6 +45,14 @@ spec:
         - ports:
             - port: "7700"
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: security
+            app.kubernetes.io/name: pocket-id
+      toPorts:
+        - ports:
+            - port: "1411"
+              protocol: TCP
     # Feeds, banner images, adblock lists and the inference API. CIDR rules
     # only match the `world` identity; the exceptions keep LAN hosts out.
     - toCIDRSet:
