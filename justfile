@@ -60,6 +60,16 @@ worktree BRANCH:
     # Install what this checkout pins, so a merged tool bump is ready before the
     # first command. Best-effort: the worktree already exists at this point.
     mise -C "$dir" install --quiet || echo "warning: mise install failed; run 'just tools' in $dir" >&2
+    if [[ -n "${HERDR_ENV:-}" ]] && command -v herdr >/dev/null; then
+        # Run by Claude Code, the workspace opens in the background so the user keeps focus.
+        focus=--focus
+        if [[ -n "${CLAUDECODE:-}" ]]; then focus=--no-focus; fi
+        if herdr worktree open --path "$(cd "$dir" && pwd)" --label "{{ BRANCH }}" "$focus" >/dev/null; then
+            echo "Worktree ready in herdr workspace {{ BRANCH }}: $dir"
+            exit 0
+        fi
+        echo "warning: herdr could not open $dir as a workspace" >&2
+    fi
     echo "Worktree ready: cd $dir"
 
 # Remove worktrees and branches whose PR has merged (dry run; --yes deletes)

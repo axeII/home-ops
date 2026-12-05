@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Remove local branches, and their worktrees, whose PR has merged.
+# Remove local branches, and their worktrees, whose PR has merged. A worktree's
+# herdr workspace, when one is open, is closed with it.
 #
 #   scripts/worktree-clean.sh          list what would go, delete nothing
 #   scripts/worktree-clean.sh --yes    delete it
@@ -20,8 +21,12 @@ here="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
 cd "$root"
 git fetch --quiet --prune origin
 if $apply; then git worktree prune; fi
-prs="$(mktemp)"
-trap 'rm -f "$prs"' EXIT
+prs="$(mktemp)" herdr_ws="$(mktemp)"
+trap 'rm -f "$prs" "$herdr_ws"' EXIT
+if [[ -n "${HERDR_ENV:-}" ]] && command -v herdr >/dev/null; then
+    herdr worktree list 2>/dev/null | jq -r '.result.worktrees[]
+        | select(.is_linked_worktree and .open_workspace_id) | [.path, .open_workspace_id] | @tsv' > "$herdr_ws" || true
+fi
 echo "Fetching PR list from GitHub..."
 gh pr list --state all --limit 100000 --json headRefName,number,state,headRefOid \
     --jq '.[] | [.headRefName, .number, .state, .headRefOid] | @tsv' > "$prs"
@@ -66,6 +71,8 @@ while read -r branch <&3; do
         printf 'keep    %-40s %s%s\n' "$branch" "$reason" "${wt:+  [worktree ${wt}]}"
         continue
     fi
+    ws=""
+    if [[ -n "$wt" ]]; then ws="$(awk -F'\t' -v p="$wt" '$1==p{print $2; exit}' "$herdr_ws")"; fi
     size=0
     if [[ -n "$wt" && -d "$wt" ]]; then size="$(du -sk "$wt" | cut -f1)"; fi
     if $apply; then
@@ -74,8 +81,11 @@ while read -r branch <&3; do
             continue
         fi
         git branch --quiet -D "$branch"
+        if [[ -n "$ws" ]]; then
+            herdr workspace close "$ws" >/dev/null || echo "warning: could not close herdr workspace $ws" >&2
+        fi
     fi
-    printf 'remove  %-40s PR #%s merged%s\n' "$branch" "$merged" "${wt:+  [worktree ${wt}]}"
+    printf 'remove  %-40s PR #%s merged%s%s\n' "$branch" "$merged" "${wt:+  [worktree ${wt}]}" "${ws:+  [herdr workspace ${ws}]}"
     n_br=$((n_br + 1))
     if [[ -n "$wt" ]]; then n_wt=$((n_wt + 1)); kb=$((kb + size)); fi
 done 3< <(git for-each-ref --format='%(refname:lstrip=2)' refs/heads)
