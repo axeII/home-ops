@@ -2,10 +2,11 @@ server:
   port: 80
   proxied: true
 theme:
-  background-color: 0 0 16
-  primary-color: 43 59 81
-  positive-color: 61 66 44
-  negative-color: 6 96 59
+  background-color: 220 8 9
+  primary-color: 43 75 66
+  positive-color: 145 45 58
+  negative-color: 0 72 66
+  contrast-multiplier: 1.15
   disable-picker: true
 document:
   head: |
@@ -17,8 +18,12 @@ document:
         --bgl: 95%;
         --cm: 1.3;
         --color-primary: hsl(43, 75%, 30%);
-        --color-positive: hsl(61, 60%, 28%);
-        --color-negative: hsl(6, 80%, 44%);
+        --color-positive: hsl(145, 50%, 30%);
+        --color-negative: hsl(0, 70%, 42%);
+      }
+      :root[data-scheme=light] .bookmarks-group-title,
+      :root[data-scheme=light] .bookmarks-link::after {
+        color: color-mix(in srgb, var(--bookmarks-group-color) 55%, black);
       }
     </style>
     <script>
@@ -57,7 +62,7 @@ pages:
           - type: bookmarks
             groups:
               - title: Infrastructure
-                color: 200 50 50
+                color: 210 60 66
                 same-tab: true
                 links:
                   - title: News page
@@ -74,7 +79,7 @@ pages:
                   #   url: https://download-directory.github.io
 
               - title: Kubernetes
-                color: 115 60 30
+                color: 145 45 58
                 same-tab: true
                 links:
                   - title: Artifact Hub
@@ -85,7 +90,7 @@ pages:
                     url: https://killer.sh
 
               - title: DNS & Networking
-                color: 180 60 45
+                color: 185 50 55
                 same-tab: true
                 links:
                   - title: DNSChecker
@@ -96,7 +101,7 @@ pages:
                     url: https://bgp.he.net
 
               - title: Security Intelligence
-                color: 347 70 35
+                color: 0 72 66
                 same-tab: true
                 links:
                   - title: Zero day clock
@@ -111,7 +116,7 @@ pages:
                     url: https://grayhatwarfare.com
 
               - title: Utilities
-                color: 270 50 50
+                color: 265 55 72
                 same-tab: true
                 links:
                   - title: ProtonDB
@@ -124,7 +129,7 @@ pages:
                     url: https://z-lib.gd/
 
               - title: Personal
-                color: 160 50 50
+                color: 35 80 62
                 same-tab: true
                 links:
                   - title: Selfhosted blog
