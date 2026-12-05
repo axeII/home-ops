@@ -38,12 +38,13 @@ flate-test:
 tools:
     mise install
 
-# Start BRANCH from origin/main in its own worktree at ../home-ops-<branch>
+# Start BRANCH from origin/main in its own worktree at ../home-ops-<branch>, with Claude in its own herdr workspace
 [group('workstation')]
 worktree BRANCH:
     #!/usr/bin/env bash
     set -euo pipefail
-    dir="../home-ops-{{ replace(BRANCH, "/", "-") }}"
+    name="{{ replace(BRANCH, "/", "-") }}"
+    dir="../home-ops-$name"
     git fetch --quiet origin main
     # --no-track keeps origin/main from becoming the upstream, so a bare
     # `git push` can never target main.
@@ -64,8 +65,22 @@ worktree BRANCH:
         # Run by Claude Code, the workspace opens in the background so the user keeps focus.
         focus=--focus
         if [[ -n "${CLAUDECODE:-}" ]]; then focus=--no-focus; fi
-        if herdr worktree open --path "$(cd "$dir" && pwd)" --label "{{ BRANCH }}" "$focus" >/dev/null; then
-            echo "Worktree ready in herdr workspace {{ BRANCH }}: $dir"
+        if opened="$(herdr worktree open --path "$(cd "$dir" && pwd)" --label "{{ BRANCH }}" "$focus")"; then
+            pane="$(jq -r '.result.root_pane.pane_id // empty' <<<"$opened" 2>/dev/null || true)"
+            if [[ -z "$pane" ]]; then
+                echo "Worktree ready in herdr workspace {{ BRANCH }}: $dir"
+                exit 0
+            fi
+            # Claude runs in the workspace's first pane, so herdr tracks it as agent <name>.
+            if err="$(herdr agent start "$name" --kind claude --pane "$pane" 2>&1 >/dev/null)"; then
+                echo "Claude is ready in herdr workspace {{ BRANCH }}: $dir"
+            elif [[ "$(jq -r '.error.code? // empty' <<<"$err" 2>/dev/null || true)" == agent_not_ready ]]; then
+                # Usually Claude's folder-trust prompt for the new directory.
+                echo "Claude started in herdr workspace {{ BRANCH }} and is waiting for an answer there: $dir"
+            else
+                echo "warning: could not start Claude in herdr workspace {{ BRANCH }}: $err" >&2
+                echo "Worktree ready in herdr workspace {{ BRANCH }}; run claude there: $dir"
+            fi
             exit 0
         fi
         echo "warning: herdr could not open $dir as a workspace" >&2
