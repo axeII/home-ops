@@ -131,6 +131,7 @@ spec:
         annotations:
           glance/name: Bookmarks
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/karakeep-dark.png
           glance/description: "Bookmark manager with AI-powered features."
         hostnames:

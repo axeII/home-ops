@@ -68,6 +68,7 @@ metadata:
     glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/rook.png
     glance/name: Rook Ceph
     glance/show: "true"
+    glance/same-tab: "true"
 spec:
   selector:
     app.kubernetes.io/name: rook-ceph-dashboard-proxy

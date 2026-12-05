@@ -155,6 +155,7 @@ spec:
         annotations:
           glance/name: Documents
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/paperless-ngx.png
           glance/description: "Document management system"
         hostnames:

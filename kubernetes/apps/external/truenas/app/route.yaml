@@ -7,6 +7,7 @@ metadata:
   annotations:
     glance/name: TrueNAS
     glance/show: "true"
+    glance/same-tab: "true"
     glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/truenas-scale.png
     glance/description: "Network-attached storage management."
   labels:

@@ -108,6 +108,7 @@ spec:
         annotations:
           glance/name: Seerr
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/overseerr.png
           glance/description: "Media request management."
           gatus.home-operations.com/endpoint: |

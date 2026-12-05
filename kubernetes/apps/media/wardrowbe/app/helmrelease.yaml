@@ -253,6 +253,7 @@ spec:
         annotations:
           glance/name: Wardrowbe
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/wardrowbe.png
           glance/description: "Wardrobe organizer and outfit planner."
           gatus.home-operations.com/endpoint: |

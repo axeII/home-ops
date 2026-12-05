@@ -52,16 +52,16 @@ pages:
             cache: 1s
             parameters:
               show-if: |
-                namespace != "kube-system" and
-                ("glance/hide" in annotations || annotations["glance/show"] == "true")
+                namespace != "kube-system" and annotations["glance/show"] == "true"
 
           - type: bookmarks
             groups:
               - title: Infrastructure
                 color: 200 50 50
+                same-tab: true
                 links:
                   - title: News page
-                    url: https://glance.juno.moe/news
+                    url: /news
                   - title: Home-Ops Repo
                     url: https://github.com/axeII/home-ops
                   - title: Unifi
@@ -75,6 +75,7 @@ pages:
 
               - title: Kubernetes
                 color: 115 60 30
+                same-tab: true
                 links:
                   - title: Artifact Hub
                     url: https://artifacthub.io
@@ -85,6 +86,7 @@ pages:
 
               - title: DNS & Networking
                 color: 180 60 45
+                same-tab: true
                 links:
                   - title: DNSChecker
                     url: https://dnschecker.org
@@ -95,6 +97,7 @@ pages:
 
               - title: Security Intelligence
                 color: 347 70 35
+                same-tab: true
                 links:
                   - title: Zero day clock
                     url: https://zerodayclock.com
@@ -109,6 +112,7 @@ pages:
 
               - title: Utilities
                 color: 270 50 50
+                same-tab: true
                 links:
                   - title: ProtonDB
                     url: https://www.protondb.com/
@@ -121,6 +125,7 @@ pages:
 
               - title: Personal
                 color: 160 50 50
+                same-tab: true
                 links:
                   - title: Selfhosted blog
                     url: https://selfh.st
@@ -143,8 +148,8 @@ pages:
             name: S&P 500
           - symbol: TSLA
             name: Tesla
-            chart-link: https://www.tradingview.com/chart/?symbol=INDEX:BTCUSD
-          - symbol: DAX
+            chart-link: https://www.tradingview.com/chart/?symbol=NASDAQ:TSLA
+          - symbol: ^GDAXI
             name: DAX
           - symbol: ^N225
             name: Nikkei 225

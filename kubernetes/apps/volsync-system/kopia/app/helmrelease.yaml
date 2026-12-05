@@ -77,6 +77,7 @@ spec:
         annotations:
           glance/name: Kopia
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/kopia.png
           glance/description: "Backup and restore management."
         hostnames:
