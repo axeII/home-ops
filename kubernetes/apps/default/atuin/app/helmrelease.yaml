@@ -88,6 +88,7 @@ spec:
         annotations:
           glance/name: Atuin
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/atuin.png
           glance/description: "Shell history sync and search."
         hostnames:

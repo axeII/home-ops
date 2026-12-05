@@ -7,6 +7,7 @@ metadata:
   annotations:
     glance/name: Proxmox
     glance/show: "true"
+    glance/same-tab: "true"
     glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/proxmox.png
     glance/description: "Virtualization and container management."
   labels:

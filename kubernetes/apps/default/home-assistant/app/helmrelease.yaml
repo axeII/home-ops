@@ -107,6 +107,7 @@ spec:
         annotations:
           glance/name: Home Assistant
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png
           glance/description: "Home automation platform."
         hostnames:

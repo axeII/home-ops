@@ -105,6 +105,7 @@ spec:
         annotations:
           glance/name: Gatus
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/gatus.png
           glance/description: "Service health and status monitoring."
         hostnames:

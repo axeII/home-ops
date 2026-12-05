@@ -83,6 +83,7 @@ spec:
         annotations:
           glance/name: Redlib
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/redlib.png
           glance/description: "Private front-end for Reddit."
           # The default check path `/` would fetch the front page from Reddit every interval.
