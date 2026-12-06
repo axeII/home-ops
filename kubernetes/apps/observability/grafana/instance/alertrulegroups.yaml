@@ -1,0 +1,55 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanaalertrulegroup_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: disk-writes
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: alerts
+  interval: 10m
+  rules:
+    - uid: pod-disk-writes-high
+      title: PodDiskWritesHigh
+      condition: B
+      for: 30m
+      noDataState: NoData
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: '{{ $labels.namespace }}/{{ $labels.workload }} wrote {{ humanize $values.A.Value }}B to {{ $labels.device }} on {{ $labels.node }} in 24h'
+        description: Over 50 GB/day. App pods normally stay under 10 GB/day; konflate 0.7.0 reached 195 GB/day on k8s-1's system disk and slowed etcd (#4473).
+      data:
+        - refId: A
+          datasourceUid: PBFA97CFB590B2093
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: >-
+              sum by (namespace, workload, node, device) (
+                label_replace(
+                  label_replace(
+                    increase(container_fs_writes_bytes_total{container!="", namespace!="rook-ceph", device=~"/dev/.+"}[1d]),
+                    "workload", "$1", "pod", "(.+)"
+                  ),
+                  "workload", "$1", "pod", "(.+?)(?:-[bcdfghjklmnpqrstvwxz2456789]{6,10})?-[bcdfghjklmnpqrstvwxz2456789]{5}"
+                )
+              )
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 50000000000

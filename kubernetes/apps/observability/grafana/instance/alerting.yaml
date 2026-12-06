@@ -1,0 +1,54 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanacontactpoint_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaContactPoint
+metadata:
+  name: pushover
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  receivers:
+    - uid: pushover
+      type: pushover
+      settings:
+        priority: -1
+        okPriority: -2
+      valuesFrom:
+        - targetPath: apiToken
+          valueFrom:
+            secretKeyRef:
+              name: grafana-pushover-secret
+              key: PUSHOVER_API_TOKEN
+        - targetPath: userKey
+          valueFrom:
+            secretKeyRef:
+              name: grafana-pushover-secret
+              key: PUSHOVER_USER_KEY
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafananotificationpolicy_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaNotificationPolicy
+metadata:
+  name: grafana
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  route:
+    receiver: pushover
+    group_by:
+      - grafana_folder
+      - alertname
+    repeat_interval: 24h
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanafolder_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: alerts
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  title: Alerts
