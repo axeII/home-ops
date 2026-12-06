@@ -24,6 +24,7 @@ Thumbs.db
 
 # Claude Code - config is symlinked in from outside the repo, plus local state
 /CLAUDE.md
+/GLOSSARY.md
 /.claude/agents
 /.claude/commands
 /.claude/skills
