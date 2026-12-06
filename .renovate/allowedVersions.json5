@@ -17,5 +17,10 @@
       matchPackageNames: ["/intel-device-plugins-(operator|gpu)/"],
       allowedVersions: "<0.37.2",
     },
+    {
+      description: "Hold konflate below 0.7.0 until home-operations/flate#1766 is fixed",
+      matchPackageNames: ["/konflate/"],
+      allowedVersions: "<0.7.0",
+    },
   ],
 }
