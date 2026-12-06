@@ -50,7 +50,7 @@ worktree BRANCH:
     # `git push` can never target main.
     git worktree add --no-track -b "{{ BRANCH }}" "$dir" origin/main
     root="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-    for p in CLAUDE.md .claude/agents .claude/commands .claude/skills .claude/settings.json; do
+    for p in CLAUDE.md GLOSSARY.md .claude/agents .claude/commands .claude/skills .claude/settings.json; do
         if [[ ! -e "$root/$p" ]]; then
             echo "warning: $p is not linked in the main checkout, so this worktree has no copy" >&2
         elif [[ ! -e "$dir/$p" && ! -L "$dir/$p" ]]; then
