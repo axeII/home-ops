@@ -19,4 +19,5 @@ resources:
   - ./jellyfin/ks.yaml
   - ./suwayomi/ks.yaml
   - ./bazarr/ks.yaml
+  - ./bindery/ks.yaml
   - ./wardrowbe/ks.yaml
