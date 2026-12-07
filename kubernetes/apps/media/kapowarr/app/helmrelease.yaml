@@ -30,6 +30,17 @@ spec:
               tag: v1.3.2@sha256:cd3f004caff59636dde73b06df5b2f8068b485b47ff5fe82f6129562c0f2ac3b
             env:
               TZ: Europe/Paris
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: "/api/socket.io/?EIO=4&transport=polling"
+                    port: 5656
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 30
             # securityContext:
             #   runAsUser: 1000
             #   runAsGroup: 100
