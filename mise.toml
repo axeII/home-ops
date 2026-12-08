@@ -35,7 +35,7 @@ pre-commit = "4.7.0"
 # pre-commit ships as a zipapp that runs on whatever python3 is on PATH, and
 # macOS still provides 3.9 — too old for pre-commit's bundled deps. Pinning
 # python here keeps the hooks working and also covers scripts/*.py.
-python = "3.15.2"
+python = "3.15.3"
 
 # Replaces the former .envrc. kubeconfig, age.key and talosconfig are gitignored, so they exist
 # only in the main checkout. HOME_OPS_ROOT resolves to that checkout from any linked git worktree,
