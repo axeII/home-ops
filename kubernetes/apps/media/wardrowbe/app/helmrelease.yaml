@@ -42,7 +42,7 @@ spec:
           02-migrate:
             image: &backendImage
               repository: ghcr.io/anyesh/wardrowbe
-              tag: 1.14.0-backend@sha256:9209a0e1ee34b9b643c72f5a1b1f3b4f3d874e68822048772d96d7fea00bb5f5
+              tag: 1.15.0-backend@sha256:5c8d8a93f09e913e031df63a24f8652043d10f93b150895fba5f7cb6293f5f90
             command:
               - sh
               - -c
@@ -143,7 +143,7 @@ spec:
           app:
             image:
               repository: ghcr.io/anyesh/wardrowbe
-              tag: 1.14.0-frontend@sha256:686b4ac97c45e582126364ecb3c291a449bd17f6126b7cdc701f783a718f6c36
+              tag: 1.15.0-frontend@sha256:af44bb9b4c819fb0b267c93c947cac6ea9d4e049782efc70b8f42359a41d6c24
             env:
               TZ: Europe/Paris
               HOSTNAME: 0.0.0.0
