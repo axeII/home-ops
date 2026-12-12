@@ -41,6 +41,7 @@ spec:
               BINDERY_IMAGE_CACHE_MAX_MB: "256"
               BINDERY_PUID: "1000"
               BINDERY_PGID: "1000"
+              BINDERY_NOTIFICATIONS_ALLOW_PRIVATE: "true"
             probes:
               liveness:
                 enabled: true
