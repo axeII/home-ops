@@ -87,11 +87,18 @@ spec:
           # Komga shows the first page of chapter 1 as the series cover, which
           # for a webtoon is a tall strip. This copies the cover Suwayomi keeps
           # in its thumbnail cache into each series folder as cover.<ext>.
-          covers:
+          komga-sync:
             image: *image
-            args: ["/bin/sh", "/scripts/komga-covers.sh"]
+            args: ["/bin/sh", "/scripts/komga-sync.sh"]
             env:
-              INTERVAL_SECONDS: "900"
+              POLL_INTERVAL_SECONDS: "60"
+              COVER_INTERVAL_SECONDS: "900"
+              KOMGA_URL: http://komga.media.svc.cluster.local:8080
+              KOMGA_LIBRARY_PATH: /data/suwayomi/mangas
+            envFrom:
+              - secretRef:
+                  name: suwayomi-secret
+                  optional: true
             probes:
               liveness:
                 enabled: false
@@ -136,7 +143,7 @@ spec:
             app:
               - path: /home/suwayomi/.local/share/Tachidesk/downloads
                 subPath: suwayomi
-            covers:
+            komga-sync:
               - path: /downloads
                 subPath: suwayomi
       scripts:
@@ -144,7 +151,7 @@ spec:
         name: suwayomi-scripts
         advancedMounts:
           suwayomi:
-            covers:
+            komga-sync:
               - path: /scripts
                 readOnly: true
     route:
