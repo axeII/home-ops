@@ -25,7 +25,7 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            image:
+            image: &image
               repository: mrcas/kapowarr
               tag: v1.3.2@sha256:cd3f004caff59636dde73b06df5b2f8068b485b47ff5fe82f6129562c0f2ac3b
             env:
@@ -54,17 +54,64 @@ spec:
                 memory: 100M
               limits:
                 memory: 1G
+          komga-sync:
+            image: *image
+            command: ["python3", "/scripts/komga-sync.py"]
+            env:
+              PYTHONDONTWRITEBYTECODE: "1"
+              PYTHONUNBUFFERED: "1"
+              KAPOWARR_URL: http://localhost:5656
+              KOMGA_URL: http://komga.media.svc.cluster.local:8080
+              KOMGA_LIBRARY_PATH: /data/comics
+              POLL_INTERVAL_SECONDS: "60"
+              BUSY_WARN_SECONDS: "1800"
+            envFrom:
+              - secretRef:
+                  name: kapowarr-secret
+                  optional: true
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 64Mi
+            securityContext:
+              runAsUser: 1000
+              runAsGroup: 1000
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
     persistence:
       config:
         existingClaim: *app
-        globalMounts:
-          - path: /app/db
+        advancedMounts:
+          kapowarr:
+            app:
+              - path: /app/db
       media:
         type: nfs
         server: nas.internal
         path: /mnt/storage0/media
-        globalMounts:
-          - path: /media
+        advancedMounts:
+          kapowarr:
+            app:
+              - path: /media
+      scripts:
+        type: configMap
+        name: kapowarr-scripts
+        advancedMounts:
+          kapowarr:
+            komga-sync:
+              - path: /scripts
+                readOnly: true
     route:
       app:
         annotations:
