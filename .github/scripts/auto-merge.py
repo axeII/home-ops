@@ -40,8 +40,11 @@ MIN_AGE_DAYS = {
     "tools": {"digest": 1, "patch": 1, "minor": 1},  # mise.toml only
     "actions": {"digest": 2, "patch": 2, "minor": 2, "major": 2},  # .github/**
 }
-# Minors in these areas merge only on Friday and Saturday (release train).
-TRAIN_AREAS = {"cluster", "vm"}
+# Minors in these areas are spread over the week: at most MINORS_PER_DAY merge
+# per day (Europe/Paris). Renovate opens about 11 such minors a week (18 at
+# most, Oct-Dec 2026), so 3 a day keeps up and still drains a backlog.
+LIMITED_AREAS = {"cluster", "vm"}
+MINORS_PER_DAY = 3
 # Always manual, matched against title and branch. Not applied to tools: the
 # flux2 CLI moves no cluster component.
 CRITICAL = re.compile(r"ceph|cilium|flux|dragonfly|talos", re.IGNORECASE)
@@ -92,6 +95,28 @@ def quiet_window(now: datetime) -> bool:
     """Sunday (Talos upgrade and recovery) and 23:00-02:00 (backups)."""
     local = now.astimezone(TZ)
     return local.isoweekday() == 7 or local.hour >= 23 or local.hour < 2
+
+
+minors_today: int | None = None
+
+
+def minors_merged_today(now: datetime) -> int:
+    """Cluster and vm minors merged since midnight in Paris, by anyone.
+
+    Judged by changed files like everything else, so tools and actions minors
+    never count. Read once per run; the 10-minute settle before each run gives
+    GitHub's search index time to list the previous merge.
+    """
+    global minors_today
+    if minors_today is None:
+        midnight = now.astimezone(TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+        merged = gh_json(
+            "pr", "list", "--repo", REPO, "--app", BOT, "--state", "merged",
+            "--search", f"merged:>={midnight.isoformat()} label:type/minor",
+            "--limit", "100", "--json", "files",
+        )
+        minors_today = sum(area_of([f["path"] for f in pr["files"]])[0] in LIMITED_AREAS for pr in merged)
+    return minors_today
 
 
 def area_of(files: list[str]) -> tuple[str | None, str]:
@@ -222,10 +247,13 @@ def judge(pr: dict, now: datetime) -> tuple[Verdict, dict | None]:
     update = next((t for t in ("major", "minor", "patch", "digest") if f"type/{t}" in labels), None)
     view = gh_json(
         "pr", "view", str(pr["number"]), "--repo", REPO, "--json",
-        "files,commits,headRefOid,mergeStateStatus,statusCheckRollup",
+        "files,changedFiles,commits,headRefOid,mergeStateStatus,statusCheckRollup",
     )
     files = sorted(f["path"] for f in view["files"])
     area, why = area_of(files)
+    # gh lists at most 100 files; a cut-off list could hide a talos/ path.
+    if view["changedFiles"] != len(files):
+        area, why = None, f"changes {view['changedFiles']} files, more than gh lists"
 
     def verdict(outcome: str, reason: str, review: bool | None = None) -> tuple[Verdict, dict]:
         if review is None and outcome != "wait":
@@ -258,8 +286,8 @@ def judge(pr: dict, now: datetime) -> tuple[Verdict, dict | None]:
     if age < timedelta(days=min_days):
         left = timedelta(days=min_days) - age
         return verdict("wait", f"head commit too young, {left.days}d {left.seconds // 3600}h left", False)
-    if area in TRAIN_AREAS and update == "minor" and now.astimezone(TZ).isoweekday() not in (5, 6):
-        return verdict("wait", "minor waits for the Fri-Sat release train", False)
+    if area in LIMITED_AREAS and update == "minor" and minors_merged_today(now) >= MINORS_PER_DAY:
+        return verdict("wait", f"daily limit: {MINORS_PER_DAY} minors merged today", False)
     blocked = ci(pr["number"], view)
     if blocked:
         return verdict(blocked[0], blocked[1], blocked[0] == "manual")

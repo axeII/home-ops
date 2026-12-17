@@ -15,6 +15,7 @@
 - { name: "renovate/grafana-dashboard", color: "027fa0" }
 - { name: "renovate/github-release", color: "027fa0" }
 - { name: "renovate/helm", color: "027fa0" }
+- { name: "renovate/mise", color: "027fa0" }
 - { name: "renovate/oci", color: "027fa0" }
 - { name: "renovate/pip", color: "027fa0" }
 # Semantic Type
