@@ -51,7 +51,7 @@ In this repository every deployment, every network policy, and every secret live
 
 This repository has three types of PR automation. This way I try to safely automate as possible the upgrade process:
 - automated
-- deployed during release train (Friday/Saturday as during the weekend I can fix stuff)
+- minor updates spread over the week, at most three a day, so when something breaks I know which update did it
 - critical which can be merged only by me.
 
 It is also a reference for anyone curious about running Kubernetes at home. Whether you want to borrow a single app configuration or bootstrap your own cluster from scratch, everything you need is here.
@@ -103,8 +103,8 @@ flowchart LR
 
 | Area | Patch / digest | Minor | Major |
 | --- | --- | --- | --- |
-| Cluster (`kubernetes/**`), konflate must call the diff routine | 2 days | 3 days, Fri–Sat | Manual |
-| VM docker compose (`vm/**`) | 2 days | 3 days, Fri–Sat | Manual |
+| Cluster (`kubernetes/**`), konflate must call the diff routine | 2 days | 3 days, max 3 a day | Manual |
+| VM docker compose (`vm/**`) | 2 days | 3 days, max 3 a day | Manual |
 | Workstation and CI tools (`mise.toml` only) | 1 day | 1 day | Manual |
 | GitHub Actions (`.github/**` only) | 2 days | 2 days | 2 days (action pins only) |
 | Talos, Rook-Ceph, Cilium, Flux, Dragonfly | Manual | Manual | Manual |
