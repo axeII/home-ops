@@ -1,57 +1,72 @@
 # Auto-merge policy
 
-The `.github/workflows/auto-merge.yaml` workflow is scheduled Monday to Saturday at 02:00 UTC and
-applies these rules. GitHub often starts scheduled runs hours late (7–10 h in November 2026), so
-the quiet window below is checked when the run actually starts and again before each merge.
+`.github/workflows/auto-merge.yaml` runs `.github/scripts/auto-merge.py`, which merges at most one
+Renovate PR per run. The merge pushes to `main`, and that push starts the next run, so the queue
+drains one PR at a time. Each run first waits until `main` has been still for 10 minutes, so Flux
+reconciles one change before the next lands. The hourly schedule only restarts the chain: GitHub
+fires this repo's hourly schedules just 1–4 times a day.
 
-| Category | Detection | Min age | Days | Konflate gate |
-|---|---|---|---|---|
-| **patch / digest** | `type/patch`, `type/digest` | **2d** | any | no failures, no cautions |
-| **minor** (release train) | `type/minor` | **3d** | **Fri–Sat** (Europe/Berlin) | no failures, no cautions |
-| **major (ci/gh-action)** | `type/major` + `renovate/github-action` | **2d** | any | no failures (cautions allowed) |
-| **mise tools** | `type/patch`, `type/digest` or `type/minor` + `renovate/mise`, and `mise.toml` is the only changed file | **1d** from the head commit | any | no failures, no cautions |
-| **major (other)** | `type/major`, not `renovate/github-action` | — | MANUAL | — |
-| **critical infra** | `needs-review` label, or title/branch matches `ceph\|cilium\|flux\|dragonfly` (not checked for mise tools) | — | MANUAL | — |
-| **area/talos** | `area/talos` label (`talos/**`) | — | MANUAL | — |
+## Rules
 
-- **CI gate:** every row above also needs green CI. `.github/scripts/pr-ci-gate.sh` takes the latest
-  run of each check on the head commit, and every one must have succeeded, been skipped, or be
-  neutral. A failed, cancelled or still-running check skips the PR until the next run. The newest
-  run of each workflow on the head commit must also have passed, not counting runs that
-  `cancel-in-progress` cancelled. This catches a job that failed before GitHub created it, such as
-  one with an empty matrix: it leaves no check behind, and GitHub's merge state ignores it. The head
-  commit must also be at least 60 minutes old, and GitHub's merge state must be `CLEAN` or
-  `HAS_HOOKS`. The merge passes `--match-head-commit`, so if Renovate pushes after the check, GitHub
-  refuses the merge and the job fails instead of merging an unchecked commit. Run the script by hand
-  to see why a PR is held: `.github/scripts/pr-ci-gate.sh <number>`.
-- **Mise tools:** `.github/scripts/pr-mise-only.sh` decides it from the changed files, not the title,
-  and rejects any change to `talosctl` or `kubectl`, which move with the cluster in the talos and
-  kubernetes groups. The age counts from the head commit, not the PR, so a newer release that
-  Renovate pushes into an open PR waits its own day. The flux2 CLI is exempt from the `flux`
-  pattern in both auto-merge and `pr-classify`, and merges like any other tool. Tool majors stay
-  manual. The 1-day wait is there because these binaries run on the workstation that holds
-  `age.key`, the kubeconfig and the talosconfig, and CI never runs most of them (helmfile, sops,
-  stern, topf, just, fd, pre-commit). The Fri–Sat train and the pause after the merge do not
-  apply: Flux deploys nothing from `mise.toml`.
-- **Cluster quiet window:** no merges on Sunday (Talos/Kubernetes upgrade 02:00–06:00
-  Europe/Paris, then recovery), or 23:00–02:00 Europe/Paris on any night, while backups run.
-  Renovate's branch automerge of Grafana dashboards (`.renovate/grafanaDashboards.json5`) keeps
-  the same hours.
+The script judges every open `bot-akira` PR from facts, not from labels other workflows set: the
+files it changes, Renovate's own `type/*` label, the age of the head commit, CI, and for cluster
+changes konflate's render.
+
+| Area | Changed files | Patch / digest | Minor | Major |
+| --- | --- | --- | --- | --- |
+| **cluster** | `kubernetes/**`, optionally with `bootstrap/**` | 2 days | 3 days, Fri–Sat | manual |
+| **vm** | `vm/**` (docker compose on the observability VM) | 2 days | 3 days, Fri–Sat | manual |
+| **tools** | `mise.toml` only | 1 day | 1 day | manual |
+| **actions** | `.github/**` only | 2 days | 2 days | 2 days, `renovate/github-action` only |
+
+Always manual, whatever the table says:
+
+- anything touching `talos/**` or the tuppr CRs (`talos-upgrade.yaml`, `kubernetes-upgrade.yaml`),
+- a title or branch matching `ceph|cilium|flux|dragonfly|talos` (not checked for tools, so the
+  flux2 CLI merges like any other tool),
+- a tools PR that moves `talosctl` or `kubectl`, which travel with the cluster in the talos and
+  kubernetes Renovate groups,
+- a cluster PR that konflate does not call **routine** (its diff changes more than image tags and
+  chart versions), or that has a caution or a render failure,
+- a PR whose CI failed,
+- a PR that mixes areas, or has no `type/*` label.
+
+The script puts `needs-review` on exactly these PRs and takes it off once they qualify again, so a
+`needs-review` added by hand does not stop a merge. To stop one, label the PR `hold` or
+`do not merge`: the script skips it and leaves its labels alone.
+
+Ages count from the head commit, not from when the PR opened, so a newer release that Renovate
+pushes into an old PR waits its own time. A Renovate rebase also restarts the clock.
+
+## Merge conditions
+
+- **CI:** the latest run of every check on the head commit succeeded, was skipped, or was neutral,
+  and so did the newest run of every workflow, not counting runs `cancel-in-progress` cancelled.
+  Workflow runs are read because a workflow that fails to start leaves no check behind. GitHub's
+  merge state must be `CLEAN` or `HAS_HOOKS`. A failed check makes the PR manual; a pending one
+  makes it wait.
+- **Konflate:** the summary at `konflate.juno.moe/api/prs/<n>/summary` must be rendered from the
+  PR's head commit. Konflate re-renders a PR within 30 minutes of a push, so a fresh push waits a
+  run or two. When konflate cannot be reached, cluster PRs wait.
+- **Release train:** cluster and vm minors merge only on Friday and Saturday (Europe/Paris).
+- **Quiet window:** no merges on Sunday (Talos/Kubernetes upgrade 02:00–06:00 Europe/Paris, then
+  recovery), or 23:00–02:00 Europe/Paris on any night, while backups run. Checked at the start of
+  the run and again just before the merge. Renovate's branch automerge of Grafana dashboards
+  (`.renovate/grafanaDashboards.json5`) keeps the same hours.
 - **Backups:** VolSync daily at 23:00 UTC, Kopia maintenance at 23:30 UTC, `pgbackup` Thursday
-  23:00 Europe/Paris. VolSync and Kopia only take UTC, which puts them at 00:00–01:30 Paris in
-  both winter and summer, so on Sundays they finish before the upgrade starts at 02:00.
-- **Two phases:** every PR is evaluated first and the merge plan is printed; then the plan is merged.
-- **Pause between merges:** 3 min for patch/digest/action-major, 5 min for minors, so Flux reconciles one change at a time. No pause after the last merge or after a mise tools merge.
-- **Run budget:** merging stops at 45 min and the rest of the plan is deferred to the next run. This keeps every merge inside the 1h lifetime of the GitHub App token. Any failed merge fails the job.
-- Konflate re-render is triggered before each merge gate via `KONFLATE_PUSH_TOKEN`.
-- **Defense in depth:** The `pr-classify` workflow applies `needs-review` and `risk/critical` labels to
-  critical-infra PRs. Auto-merge hard-skips any PR with the `needs-review` label regardless of the
-  title/branch regex — two independent detection layers must both fail for a critical upgrade to
-  auto-merge.
-- **Konflate** is reachable only from inside the home network (private IP). From GitHub Actions, the
-  konflate gate is skipped — the auto-merge relies on label/age/day rules and the CI gate. A
-  `Konflate` check that konflate did post is still judged by the CI gate, so a red one blocks the
-  merge. `Konflate` as a required status check in branch protection won't work from outside the
-  network.
-- **Konflate write-back** posts a summary PR comment + commit status after each render when reachable (inside the network).
-- **Setup:** add `KONFLATE_PUSH_TOKEN` (random 32-byte hex) to 1Password `konflate` item and as a GitHub Actions secret; confirm the GitHub App has `checks: write` + `pull-requests: write` permissions.
+  23:00 Europe/Paris. VolSync and Kopia only take UTC, which puts them at 00:00–01:30 Paris in both
+  winter and summer, so on Sundays they finish before the upgrade starts at 02:00.
+- The merge passes `--match-head-commit`, so if Renovate pushes after the check, GitHub refuses the
+  merge instead of merging an unchecked commit. A refused merge fails the run, but the run first
+  tries the next eligible PR, so one stuck PR does not hold up the queue.
+
+## Seeing why a PR waits
+
+Every run writes a table of all open bot PRs with their verdict and reason to the run summary. To
+get the same table locally without merging anything or changing labels:
+
+```sh
+python3 .github/scripts/auto-merge.py --dry-run
+```
+
+The workflow's **Run workflow** button has the same `dryRun` switch.
