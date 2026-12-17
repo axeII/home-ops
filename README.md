@@ -90,29 +90,29 @@ Every dependency update follows the same fully-automated path from Renovate to t
 
 ```mermaid
 flowchart LR
-    RV[Renovate<br/>opens PRs hourly] --> LB[Labeler<br/>classifies PR by<br/>labels and path]
-    LB --> KL[Konflate<br/>renders cluster diff<br/>flags cautions]
-    KL --> FG{CI gates<br/>flate + yayamlls}
-    FG --> AM[Auto-Merge<br/>evaluates policy<br/>daily at 02:00 UTC]
-    AM -->|gates passed| MG[Merge PR]
+    RV[Renovate<br/>opens PRs] --> CI{CI<br/>flate, yayamlls,<br/>container scan}
+    RV --> KL[Konflate<br/>renders cluster diff<br/>flags cautions]
+    CI --> AM[Auto-Merge<br/>one PR per run,<br/>oldest first]
+    KL --> AM
+    AM -->|policy passed| MG[Merge PR]
     MG --> FX[Flux<br/>applies to cluster]
+    MG -->|push to main<br/>starts next run| AM
 ```
 
-**Auto-merge policy** - the rules that decide whether a Renovate PR gets merged automatically or waits for human review:
+**Auto-merge policy** - which Renovate PRs merge without a human, by the files they change:
 
-| Category | Min age | Day constraint | Konflate gate | Auto-merge |
-| --- | --- | --- | --- | --- |
-| Patch / digest (`type/patch`, `type/digest`) | 2 days | Any | No failures, no cautions | Yes |
-| Minor (`type/minor`) | 3 days | Fri–Sat (Europe/Berlin) | No failures, no cautions | Yes |
-| Major - GitHub Actions (`type/major` + `renovate/github-action`) | 2 days | Any | No failures (cautions allowed) | Yes |
-| Major - other (`type/major`) | - | - | - | Manual |
-| Rook-Ceph, Cilium, Flux, Dragonfly | - | - | - | Manual |
-| `area/talos` label | - | - | - | Manual |
+| Area | Patch / digest | Minor | Major |
+| --- | --- | --- | --- |
+| Cluster (`kubernetes/**`), konflate must call the diff routine | 2 days | 3 days, Fri–Sat | Manual |
+| VM docker compose (`vm/**`) | 2 days | 3 days, Fri–Sat | Manual |
+| Workstation and CI tools (`mise.toml` only) | 1 day | 1 day | Manual |
+| GitHub Actions (`.github/**` only) | 2 days | 2 days | 2 days (action pins only) |
+| Talos, Rook-Ceph, Cilium, Flux, Dragonfly | Manual | Manual | Manual |
 
-- **Quiet window**: Sunday 00:00–05:00 UTC - no merges scheduled (Talos upgrade window).
-- **Sleep between merges**: 5 minutes (10 for minor release train) to let Flux reconcile before the next merge.
-- **Konflate** renders the full cluster diff for each PR, posts a blast-radius summary comment, and gates merges on render status. It runs inside the home network and is reachable as a best-effort check from GitHub Actions - the label/age/day gates are the hard floor.
-- Safe PRs are squash-merged automatically; high-blast-radius changes (Ceph, Talos, non-action majors) always require a human review.
+- **Quiet window**: all of Sunday (Talos upgrade window) and 23:00–02:00 Europe/Paris (backups).
+- **One at a time**: each run merges one PR after `main` has been still for 10 minutes, so Flux reconciles each change on its own.
+- **Konflate** renders the full cluster diff for each PR. A cluster PR merges only when konflate says the diff changes nothing but image tags and chart versions.
+- Anything left for a human gets the `needs-review` label. Full rules: [docs/auto-merge.md](docs/auto-merge.md).
 
 ## 📂 Repo layout
 

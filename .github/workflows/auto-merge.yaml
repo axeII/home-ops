@@ -1,31 +1,41 @@
 ---
 name: Auto-Merge
 
+# Each run merges at most one Renovate PR (policy: docs/auto-merge.md). The
+# merge pushes to main, and that push starts the next run, so the queue drains
+# one PR at a time. Every run first waits until main has been still for 10
+# minutes, which gives Flux time to reconcile the previous change. The schedule
+# only restarts the chain: GitHub fires this repo's hourly schedules 1-4 times
+# a day.
 on:
   schedule:
-    - cron: "0 2 * * 1-6"
+    - cron: "17 * * * *"
+  push:
+    branches: ["main"]
   workflow_dispatch:
     inputs:
       dryRun:
-        description: Dry Run
+        description: Report the verdicts, merge nothing, change no labels
         type: boolean
         default: false
-        required: false
-      force:
-        description: Bypass quiet window
-        type: boolean
-        default: false
-        required: false
 
+# One run at a time. A newer trigger waits instead of cancelling a run that
+# may be merging; GitHub keeps only the newest waiting run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: auto-merge
+  cancel-in-progress: false
+
+permissions: {}
 
 jobs:
   auto-merge:
     name: Auto-Merge
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
+      # The bot's token, not GITHUB_TOKEN: a merge made with GITHUB_TOKEN
+      # starts no workflows, so Flux's push hook would fire but the next
+      # auto-merge run would not.
       - name: Generate Token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         id: app-token
@@ -36,378 +46,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
 
-      - name: Merge Eligible PRs
-        shell: bash
+      - name: Merge the oldest eligible PR
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          DRY_RUN: ${{ inputs.dryRun || 'false' }}
-          FORCE: ${{ inputs.force || 'false' }}
-          KONFLATE_PUSH_TOKEN: ${{ secrets.KONFLATE_PUSH_TOKEN }}
-        run: |
-          set -euo pipefail
-
-          # ── Config ────────────────────────────────────────────
-          BOT_APP="bot-akira"
-          KONFLATE_URL="https://konflate.juno.moe"
-
-          MIN_AGE_PATCH_DAYS=2
-          MIN_AGE_MINOR_DAYS=3
-          MIN_AGE_ACTION_MAJOR_DAYS=2
-          # mise.toml-only PRs (.github/scripts/pr-mise-only.sh) move workstation
-          # and CI tools. Flux deploys nothing from them, so only the age wait
-          # applies, counted from the head commit: a hijacked release should be
-          # caught before it reaches the workstation that holds age.key and the
-          # cluster credentials.
-          MIN_AGE_MISE_DAYS=1
-
-          # Pause between merges so Flux (webhook receiver) reconciles one
-          # change at a time. No pause after the last merge.
-          MERGE_SLEEP_PATCH_SEC=180
-          MERGE_SLEEP_MINOR_TRAIN_SEC=300
-
-          # Matches rook-ceph chart/operator PRs *and* standalone quay.io/ceph/ceph
-          # image PRs (separate Renovate package, not part of the rook-ceph group).
-          # Also matches flux and dragonfly — all three are manual-only.
-          MANUAL_TITLE_REGEX="ceph|cilium|flux|dragonfly"
-
-          # Merges stop once the run reaches this age; the rest are deferred
-          # to the next run. App installation tokens expire after 1h, so the
-          # budget keeps every merge well inside the token's lifetime.
-          RUN_BUDGET_SEC=2700
-          run_started_at=$(date +%s)
-
-          plan_numbers=()
-          plan_categories=()
-          plan_shas=()
-          deferred_ids=()
-          failed_ids=()
-          skipped_manual=()
-          skipped_quiet=()
-          skipped_day=()
-          skipped_age=()
-          skipped_ci=()
-          skipped_konflate=()
-          merged_ids=()
-
-          echo "=============================="
-          echo " Auto-Merge Run"
-          echo " Dry run:     ${DRY_RUN}"
-          echo " Force:       ${FORCE}"
-          echo " Date:        $(date -u -R)"
-          echo " Berlin:      $(TZ='Europe/Berlin' date -R)"
-          echo "=============================="
-
-          # ── Quiet window: Sunday, and 23:00-02:00 nightly (Europe/Paris) ───
-          in_quiet_window() {
-            local day hour
-            day=$(TZ='Europe/Paris' date +%u)
-            hour=$(TZ='Europe/Paris' date +%H)
-            [ "$day" -eq 7 ] || [ "$hour" -ge 23 ] || [ "$hour" -lt 2 ]
-          }
-          if [ "${FORCE}" != "true" ] && in_quiet_window; then
-            echo ""
-            echo "=== QUIET WINDOW (Sunday, or 23:00-02:00 Europe/Paris) ==="
-            echo "No merges on Sunday (Talos upgrade and recovery) or while backups run."
-            echo "Use 'force' input to bypass."
-            echo "==========================================="
-            echo "Summary: 0 merges (quiet window)"
-            exit 0
-          fi
-
-          # Berlin day-of-week for release-train check
-          berlin_day=$(TZ='Europe/Berlin' date +%u)  # 5=Fri, 6=Sat
-
-          # Age cutoffs (epoch seconds)
-          cutoff_patch=$(date -u -d "${MIN_AGE_PATCH_DAYS} days ago" +%s)
-          cutoff_minor=$(date -u -d "${MIN_AGE_MINOR_DAYS} days ago" +%s)
-          cutoff_action=$(date -u -d "${MIN_AGE_ACTION_MAJOR_DAYS} days ago" +%s)
-          cutoff_mise=$(date -u -d "${MIN_AGE_MISE_DAYS} days ago" +%s)
-
-          classify_label_str() {
-            local labels="$1"
-            case ",${labels}," in
-              *",type/patch,"*|*",type/digest,"*) echo "patch" ;;
-              *",type/minor,"*) echo "minor" ;;
-              *",type/major,"*)
-                case ",${labels}," in
-                  *",renovate/github-action,"*) echo "action-major" ;;
-                  *) echo "other-major" ;;
-                esac
-                ;;
-              *) echo "unknown" ;;
-            esac
-          }
-
-          echo ""
-          echo "=== Phase 1: evaluating open bot PRs ==="
-          while IFS=$'\t' read -r number branch title created_at labels_str state head_sha; do
-            echo ""
-            echo "---"
-            echo "PR #${number}: ${title}"
-            echo "  Branch:  ${branch} @ ${head_sha:0:7}"
-            echo "  Labels:  ${labels_str}"
-            echo "  Age:     ${created_at}"
-            echo "  State:   ${state}"
-
-            # Merge state as listed. GitHub computes it lazily, so a list
-            # call usually returns UNKNOWN; the CI gate below re-reads it
-            # and merges only CLEAN or HAS_HOOKS.
-            case "${state}" in
-              DRAFT|BLOCKED|DIRTY)
-                echo "  → SKIP (merge state: ${state})"
-                continue
-                ;;
-            esac
-
-            # Classify update type from labels
-            category=$(classify_label_str "${labels_str}")
-
-            # A mise.toml-only patch or minor skips the infra regex (the flux2
-            # CLI matches "flux") and the release train. Majors stay manual.
-            if [ "${category}" = "patch" ] || [ "${category}" = "minor" ]; then
-              if [[ ",${labels_str}," == *",renovate/mise,"* ]] && .github/scripts/pr-mise-only.sh "${number}"; then
-                category="mise"
-              fi
-            fi
-            echo "  Type:    ${category}"
-
-            # ── Manual filters ──────────────────────────────────
-            # rook-ceph / ceph image by title or branch
-            if [ "${category}" != "mise" ] && { echo "${title}" | grep -qiE "${MANUAL_TITLE_REGEX}" || echo "${branch}" | grep -qiE "${MANUAL_TITLE_REGEX}"; }; then
-              echo "  → SKIP (manual: critical infra)"
-              skipped_manual+=("#${number}")
-              continue
-            fi
-
-            # needs-review label (set by pr-classify; defense in depth)
-            if [[ ",${labels_str}," == *",needs-review,"* ]]; then
-              echo "  → SKIP (manual: needs-review label)"
-              skipped_manual+=("#${number}")
-              continue
-            fi
-
-            # area/talos label
-            if [[ ",${labels_str}," == *",area/talos,"* ]]; then
-              echo "  → SKIP (manual: area/talos)"
-              skipped_manual+=("#${number}")
-              continue
-            fi
-
-            # non-action major
-            if [ "${category}" = "other-major" ]; then
-              echo "  → SKIP (manual: non-action major)"
-              skipped_manual+=("#${number}")
-              continue
-            fi
-
-            # unknown category
-            if [ "${category}" = "unknown" ]; then
-              echo "  → SKIP (manual: uncategorized)"
-              skipped_manual+=("#${number}")
-              continue
-            fi
-
-            # ── Release train: minors only Fri-Sat Berlin ────────
-            if [ "${category}" = "minor" ] && [ "${berlin_day}" -ne 5 ] && [ "${berlin_day}" -ne 6 ]; then
-              echo "  → SKIP (release train: minor not Fri-Sat)"
-              skipped_day+=("#${number}")
-              continue
-            fi
-
-            # ── Age check ─────────────────────────────────────────
-            # mise: age the newest commit, not the PR. Renovate pushes a newer
-            # release into an open PR, and that release is what has to age.
-            if [ "${category}" = "mise" ]; then
-              if ! created_at=$(gh pr view "${number}" --json commits --jq '.commits[-1].committedDate'); then
-                echo "  → SKIP (cannot read the head commit date)"
-                skipped_age+=("#${number}")
-                continue
-              fi
-              echo "  Head:    ${created_at}"
-            fi
-            created_epoch=$(date -u -d "${created_at}" +%s 2>/dev/null) || {
-              echo "  → SKIP (cannot parse createdAt)"
-              skipped_age+=("#${number}")
-              continue
-            }
-
-            case "${category}" in
-              patch|digest) cutoff_epoch=${cutoff_patch} ;;
-              minor) cutoff_epoch=${cutoff_minor} ;;
-              action-major) cutoff_epoch=${cutoff_action} ;;
-              mise) cutoff_epoch=${cutoff_mise} ;;
-              *) cutoff_epoch=${cutoff_patch} ;;
-            esac
-
-            if [ "${created_epoch}" -gt "${cutoff_epoch}" ]; then
-              remaining=$(( (created_epoch - cutoff_epoch) / 86400 ))
-              echo "  → SKIP (age: too young, needs ${remaining}d more)"
-              skipped_age+=("#${number}")
-              continue
-            fi
-
-            # ── CI gate ───────────────────────────────────────────
-            # Every check on the head commit must be green and finished.
-            # See .github/scripts/pr-ci-gate.sh for the exact rules.
-            if ci_result=$(.github/scripts/pr-ci-gate.sh "${number}" "${head_sha}"); then
-              echo "  → CI: ${ci_result}"
-            else
-              echo "  → SKIP (CI: ${ci_result:-gate error, see log})"
-              skipped_ci+=("#${number}")
-              continue
-            fi
-
-            # ── Konflate gate (best-effort) ──────────────────────
-            # From GitHub Actions, konflate is unreachable (private IP).
-            # When reachable, it adds extra safety; when not, we skip the
-            # gate and rely on the label/age/day policy alone.
-            konflate_ok=false
-            if [ -n "${KONFLATE_PUSH_TOKEN:-}" ]; then
-              curl -fsS -X POST --max-time 15 \
-                -H "Authorization: Bearer ${KONFLATE_PUSH_TOKEN}" \
-                "${KONFLATE_URL}/api/prs/${number}/refresh" 2>/dev/null || true
-            fi
-
-            for i in 1 2 3 4 5; do
-              if curl -fsS --max-time 15 \
-                -H "Accept: application/json" \
-                -D "/tmp/konflate_headers_${number}.txt" \
-                -o "/tmp/konflate_body_${number}.json" \
-                "${KONFLATE_URL}/api/prs/${number}/summary" >/dev/null 2>&1; then
-
-                render_status=$(grep -i '^x-konflate-render-status:' "/tmp/konflate_headers_${number}.txt" 2>/dev/null | sed 's/.*: //' | tr -d ' \r' | tr '[:upper:]' '[:lower:]')
-
-                if [ "${render_status}" = "pending" ]; then
-                  sleep 3
-                  continue
-                fi
-
-                if [ "${render_status}" = "ok" ] || [ "${render_status}" = "failures" ]; then
-                  konflate_failures=$(jq -r '.failures | length' "/tmp/konflate_body_${number}.json" 2>/dev/null || echo "")
-                  konflate_cautions=$(jq -r '.cautions | length' "/tmp/konflate_body_${number}.json" 2>/dev/null || echo "")
-
-                  if [ -z "${konflate_failures}" ] || [ -z "${konflate_cautions}" ]; then
-                    echo "  → konflate: invalid response, skipped"
-                    break
-                  fi
-
-                  if [ "${konflate_failures}" != "0" ]; then
-                    echo "  → SKIP (konflate: ${konflate_failures} failures)"
-                    skipped_konflate+=("#${number}")
-                    break
-                  fi
-
-                  if [ "${konflate_cautions}" != "0" ] && [ "${category}" != "action-major" ]; then
-                    echo "  → SKIP (konflate: ${konflate_cautions} cautions)"
-                    skipped_konflate+=("#${number}")
-                    break
-                  fi
-
-                  konflate_ok=true
-                  echo "  → konflate: ok"
-                fi
-                break
-              fi
-              if [ "$i" -lt 5 ]; then sleep 3; fi
-            done
-
-            if [ "${konflate_ok}" = false ]; then
-              echo "  → konflate: unreachable/error (skipping gate, relying on label/age policy)"
-            fi
-
-            echo "  → ELIGIBLE (${category})"
-            plan_numbers+=("${number}")
-            plan_categories+=("${category}")
-            plan_shas+=("${head_sha}")
-
-          done < <(
-            gh pr list \
-              --app "${BOT_APP}" \
-              --state open \
-              --json number,headRefName,title,createdAt,labels,mergeStateStatus,headRefOid \
-              --jq '[.[] | select([.labels[].name | contains("do not merge")] | any | not) | select([.labels[].name | contains("hold")] | any | not) | {number, headRefName, title, createdAt, labels: [.labels[].name], mergeStateStatus, headRefOid}]' |
-            jq -r '.[] | [.number, .headRefName, .title, .createdAt, (.labels | join(",")), .mergeStateStatus, .headRefOid] | @tsv'
-          )
-
-          # ── Phase 2: merge the plan ───────────────────────────
-          plan_ids=()
-          for n in "${plan_numbers[@]}"; do plan_ids+=("#${n}"); done
-          echo ""
-          echo "=== Merge plan: ${#plan_numbers[@]} PR(s) ${plan_ids[*]} ==="
-
-          for idx in "${!plan_numbers[@]}"; do
-            number=${plan_numbers[$idx]}
-            category=${plan_categories[$idx]}
-            head_sha=${plan_shas[$idx]}
-
-            if [ "${FORCE}" != "true" ] && in_quiet_window; then
-              for rest in "${plan_numbers[@]:${idx}}"; do deferred_ids+=("#${rest}"); done
-              echo "  → quiet window reached, deferring ${deferred_ids[*]} to next run"
-              break
-            fi
-
-            if [ "${DRY_RUN}" = "true" ]; then
-              echo "  #${number} → WOULD MERGE ${head_sha:0:7} (${category}) ✓"
-              merged_ids+=("#${number}")
-              continue
-            fi
-
-            # --match-head-commit: merge only the commit the CI gate checked.
-            # If Renovate pushed since Phase 1, GitHub refuses the merge.
-            echo "  #${number} → MERGING ${head_sha:0:7} (${category})..."
-            if gh pr merge "${number}" --squash --match-head-commit "${head_sha}" 2>&1; then
-              echo "  #${number} → MERGED ✓"
-              merged_ids+=("#${number}")
-            else
-              echo "  #${number} → MERGE FAILED ⚠"
-              failed_ids+=("#${number}")
-              continue
-            fi
-
-            # Nothing left to merge: no pause.
-            if [ "$((idx + 1))" -ge "${#plan_numbers[@]}" ]; then
-              break
-            fi
-
-            # A mise.toml-only merge gives Flux nothing to reconcile.
-            if [ "${category}" = "mise" ]; then
-              continue
-            fi
-
-            # Longer pause during the release train so Flux reconciles minors.
-            if [ "${category}" = "minor" ]; then
-              sleep_sec=${MERGE_SLEEP_MINOR_TRAIN_SEC}
-            else
-              sleep_sec=${MERGE_SLEEP_PATCH_SEC}
-            fi
-
-            # Stop if the pause would take the run past its budget.
-            if [ $(( $(date +%s) + sleep_sec - run_started_at )) -gt "${RUN_BUDGET_SEC}" ]; then
-              for rest in "${plan_numbers[@]:$((idx + 1))}"; do deferred_ids+=("#${rest}"); done
-              echo "  → run budget reached, deferring ${deferred_ids[*]} to next run"
-              break
-            fi
-
-            echo "  → waiting ${sleep_sec}s for Flux"
-            sleep "${sleep_sec}"
-          done
-
-          echo ""
-          echo "=============================="
-          echo " Summary"
-          echo " Merged:        ${#merged_ids[@]} (${merged_ids[*]})"
-          echo " Deferred:      ${#deferred_ids[@]} (${deferred_ids[*]})"
-          echo " Manual skip:   ${#skipped_manual[@]} (${skipped_manual[*]})"
-          echo " Day skip:      ${#skipped_day[@]} (${skipped_day[*]})"
-          echo " Age skip:      ${#skipped_age[@]} (${skipped_age[*]})"
-          echo " CI skip:       ${#skipped_ci[@]} (${skipped_ci[*]})"
-          echo " Konflate skip: ${#skipped_konflate[@]} (${skipped_konflate[*]})"
-          echo " Failed:        ${#failed_ids[@]} (${failed_ids[*]})"
-          echo "=============================="
-
-          # Fail the job so merge failures are visible instead of a green run.
-          if [ "${#failed_ids[@]}" -gt 0 ]; then
-            exit 1
-          fi
+          DRY_RUN: ${{ inputs.dryRun && '--dry-run' || '' }}
+        run: python3 .github/scripts/auto-merge.py ${DRY_RUN}

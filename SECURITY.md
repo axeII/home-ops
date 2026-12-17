@@ -38,10 +38,12 @@ Defenses in place to limit blast radius from compromised upstream packages
 - **Container images are digest-pinned** by Renovate (`pinDigests: true` for
   the `docker` datasource). Tag-only references are gradually replaced with
   `image@sha256:...` form.
-- **3-day release-age cooldown** on auto-merged patches. Gives the community
-  time to revoke a malicious release before it lands here.
-- **Auto-merge deny list** for high-blast-radius components (Plex, Rook-Ceph,
-  Cilium, Talos, Flux operator/instance). These always require manual review.
+- **Release-age cooldown** on auto-merged updates: 2 days for patches, 3 for
+  minors, 1 for workstation tools, counted from the PR's newest commit. Gives the
+  community time to revoke a malicious release before it lands here.
+- **Auto-merge deny list** for high-blast-radius components (Talos, Rook-Ceph,
+  Cilium, Flux, Dragonfly) and for any cluster change konflate does not call
+  routine. These always require manual review. See `docs/auto-merge.md`.
 - **Renovate vulnerability alerts** surface GHSA advisories as PRs labeled
   `security` for prioritized review.
 - **Trivy** scans every container referenced in PR-changed YAML and uploads
