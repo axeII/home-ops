@@ -14,8 +14,8 @@ changes konflate's render.
 
 | Area | Changed files | Patch / digest | Minor | Major |
 | --- | --- | --- | --- | --- |
-| **cluster** | `kubernetes/**`, optionally with `bootstrap/**` | 2 days | 3 days, Fri–Sat | manual |
-| **vm** | `vm/**` (docker compose on the observability VM) | 2 days | 3 days, Fri–Sat | manual |
+| **cluster** | `kubernetes/**`, optionally with `bootstrap/**` | 2 days | 3 days, at most 3 a day | manual |
+| **vm** | `vm/**` (docker compose on the observability VM) | 2 days | 3 days, at most 3 a day | manual |
 | **tools** | `mise.toml` only | 1 day | 1 day | manual |
 | **actions** | `.github/**` only | 2 days | 2 days | 2 days, `renovate/github-action` only |
 
@@ -48,7 +48,10 @@ pushes into an old PR waits its own time. A Renovate rebase also restarts the cl
 - **Konflate:** the summary at `konflate.juno.moe/api/prs/<n>/summary` must be rendered from the
   PR's head commit. Konflate re-renders a PR within 30 minutes of a push, so a fresh push waits a
   run or two. When konflate cannot be reached, cluster PRs wait.
-- **Release train:** cluster and vm minors merge only on Friday and Saturday (Europe/Paris).
+- **Daily minor limit:** at most 3 cluster and vm minors merge per day (Europe/Paris), counting
+  ones merged by hand. Spreading them over the week keeps each day's changes few enough to tell
+  which one broke something. Renovate opens about 11 a week, so the limit keeps up. Patches,
+  tools and actions have no limit.
 - **Quiet window:** no merges on Sunday (Talos/Kubernetes upgrade 02:00–06:00 Europe/Paris, then
   recovery), or 23:00–02:00 Europe/Paris on any night, while backups run. Checked at the start of
   the run and again just before the merge. Renovate's branch automerge of Grafana dashboards
