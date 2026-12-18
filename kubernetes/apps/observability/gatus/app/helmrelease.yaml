@@ -25,16 +25,18 @@ spec:
         initContainers:
           init-db:
             image:
-              repository: ghcr.io/onedr0p/postgres-init
-              tag: 16
+              repository: ghcr.io/home-operations/postgres-init
+              tag: 17.6
             envFrom: &envFrom
               - secretRef:
                   name: gatus-secret
+              - secretRef:
+                  name: gatus-gpu-probe-secret
         containers:
           app:
             image:
               repository: ghcr.io/twin/gatus
-              tag: v5.36.0@sha256:c5f210d095fa78e6efaa20ffeb14803f2ba4f10615e16a6d12087697149617f0
+              tag: v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
             env:
               GATUS_WEB_PORT: &port 80
               GATUS_CONFIG_PATH: /config
@@ -58,6 +60,7 @@ spec:
             resources: &resources
               requests:
                 cpu: 10m
+                memory: 96Mi
               limits:
                 memory: 128Mi
             securityContext:
@@ -69,7 +72,7 @@ spec:
           gatus-sidecar:
             image:
               repository: ghcr.io/home-operations/gatus-sidecar
-              tag: 0.4.1@sha256:e6470515bc63a714d1d4630761f72b4bc5be775aad6e09be4becb11505fae38e
+              tag: 0.6.2@sha256:24e47c31aa4bbb9014dd0b1549575b892f35ff1068e1ac296d6ddea03a76b69f
             args:
               - --auto-httproute
               - --gateway-name=external
@@ -83,7 +86,12 @@ spec:
                   - ALL
         serviceAccount:
           name: *app
+    global:
+      # The gatus ServiceAccount comes from rbac.yaml; don't let the chart create a clashing one
+      createDefaultServiceAccount: false
     defaultPodOptions:
+      # gatus-sidecar reads HTTPRoutes through the Kubernetes API
+      automountServiceAccountToken: true
       dnsConfig:
         options:
           - name: ndots
@@ -97,13 +105,17 @@ spec:
         annotations:
           glance/name: Gatus
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/gatus.png
           glance/description: "Service health and status monitoring."
         hostnames:
           - "{{ .Release.Name }}.juno.moe"
           - "status.juno.moe"
         parentRefs:
-          - name: external
+          # Internal only: the unauthenticated API lists every check, and the page
+          # is down with the house anyway, when Pushover is what reaches you.
+          # Revisit once Jellyfin and Seerr are public again.
+          - name: internal
             namespace: kube-system
             sectionName: https
         rules:

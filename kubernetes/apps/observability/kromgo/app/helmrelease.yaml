@@ -28,10 +28,16 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/kromgo
-              tag: 0.15.1@sha256:45be63a0bd3d8e2bd6109a914ab7b7f2dd796b4e5ad82ec3e218e4f49524b906
+              tag: 0.16.4@sha256:f55f7b5590a394e3ea47f5debf8c75e01898c3f915331aa28568b6fd8d426310
             env:
               KROMGO_SERVER_HOST: 0.0.0.0
               KROMGO_SERVER_PORT: &port 8080
+              # kromgo is reachable from the public internet, so bound how long a
+              # single request can hold a connection or pin a Prometheus query.
+              # Upstream defaults are none, none, and 30s respectively.
+              KROMGO_SERVER_READ_TIMEOUT: 5s
+              KROMGO_SERVER_WRITE_TIMEOUT: 10s
+              KROMGO_QUERY_TIMEOUT: 10s
               KROMGO_PROMETHEUS_URL:
                 valueFrom:
                   secretKeyRef:
@@ -53,6 +59,7 @@ spec:
             resources:
               requests:
                 cpu: 10m
+                memory: 48Mi
               limits:
                 memory: 64Mi
             securityContext:
@@ -62,6 +69,9 @@ spec:
                 drop:
                   - ALL
     defaultPodOptions:
+      # kromgo only queries Prometheus; it never calls the Kubernetes API, so it
+      # has no need for a projected ServiceAccount token.
+      automountServiceAccountToken: false
       dnsConfig:
         options:
           - name: ndots

@@ -1,10 +1,12 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: &app affine
   namespace: &namespace default
 spec:
+  targetNamespace: *namespace
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
@@ -12,9 +14,13 @@ spec:
     - ../../../../components/volsync
   dependsOn:
     - name: rook-ceph-cluster
-      namespace: flux-system
+      namespace: rook-ceph
     - name: volsync
-      namespace: flux-system
+      namespace: volsync-system
+    - name: dragonfly-cluster
+      namespace: database
+    - name: external-secrets-stores
+      namespace: kube-system
   interval: 1h
   path: ./kubernetes/apps/default/affine/app
   postBuild:
@@ -27,6 +33,5 @@ spec:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: default
   timeout: 5m
   wait: true

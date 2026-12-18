@@ -4,4 +4,4 @@ kind: Kustomization
 resources:
   - ./repository.yaml
   - ./helmrelease.yaml
-  - ./ceph-secrets.sops.yaml
+  - ./externalsecret-ceph.yaml

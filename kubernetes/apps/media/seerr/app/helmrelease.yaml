@@ -34,7 +34,7 @@ spec:
           app:
             image:
               repository: ghcr.io/seerr-team/seerr
-              tag: v3.4.1@sha256:f4768de5f616248d723e05891f3345a1402123775d03bf0890dbfedc0831bda1
+              tag: v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
             env:
               LOG_LEVEL: info
               PORT: &port 5055
@@ -50,15 +50,31 @@ spec:
                     port: *port
                   initialDelaySeconds: 0
                   periodSeconds: 10
-                  timeoutSeconds: 1
+                  # 1s was too tight for this Node.js app and produced
+                  # recurring near-miss liveness timeouts under normal load.
+                  timeoutSeconds: 5
                   # High threshold tolerates ~150s of DNS blip (UniFi dnsmasq
                   # restarts) before Kubernetes kills the pod. The app doesn't
                   # crash — it just becomes unhealthy when DB DNS fails.
                   failureThreshold: 15
               readiness: *probes
+              # Holds liveness off until the app has actually booted: up to
+              # 5min (5s x 60) of startup grace, then liveness takes over.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/status
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 60
             resources:
               requests:
                 cpu: 10m
+                memory: 512Mi
               limits:
                 memory: 2Gi
             securityContext:
@@ -92,6 +108,7 @@ spec:
         annotations:
           glance/name: Seerr
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/overseerr.png
           glance/description: "Media request management."
           gatus.home-operations.com/endpoint: |
@@ -99,7 +116,9 @@ spec:
         hostnames:
           - requests.juno.moe
         parentRefs:
-          - name: external
+          # Internal only, like Jellyfin: without outside access to Jellyfin there is
+          # nothing to request from outside.
+          - name: internal
             namespace: kube-system
             sectionName: https
         rules:

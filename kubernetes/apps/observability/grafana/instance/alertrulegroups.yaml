@@ -1,0 +1,200 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanaalertrulegroup_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: disk-writes
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: alerts
+  interval: 10m
+  rules:
+    - uid: pod-disk-writes-high
+      title: PodDiskWritesHigh
+      condition: B
+      for: 30m
+      noDataState: NoData
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: '{{ $labels.namespace }}/{{ $labels.workload }} wrote {{ humanize $values.A.Value }}B to {{ $labels.device }} on {{ $labels.node }} in 24h'
+        description: Over 50 GB/day. App pods normally stay under 10 GB/day; konflate 0.7.0 reached 195 GB/day on k8s-1's system disk and slowed etcd (#4473).
+      data:
+        - refId: A
+          datasourceUid: PBFA97CFB590B2093
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: >-
+              sum by (namespace, workload, node, device) (
+                label_replace(
+                  label_replace(
+                    increase(container_fs_writes_bytes_total{container!="", namespace!="rook-ceph", device=~"/dev/.+"}[1d]),
+                    "workload", "$1", "pod", "(.+)"
+                  ),
+                  "workload", "$1", "pod", "(.+?)(?:-[bcdfghjklmnpqrstvwxz2456789]{6,10}|-[0-9]{8,10})?-[bcdfghjklmnpqrstvwxz2456789]{5}"
+                )
+              )
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 50000000000
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanaalertrulegroup_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: node-resources
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: alerts
+  interval: 5m
+  rules:
+    - uid: node-cpu-high
+      title: NodeCPUHigh
+      condition: B
+      for: 30m
+      noDataState: NoData
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: '{{ $labels.instance }} CPU has been over 90% busy for 30+ minutes, now {{ humanizePercentage $values.A.Value }}'
+        description: Fires above 90%. The 14-day peak before this alert existed was 69% (k8s-2).
+      data:
+        - refId: A
+          datasourceUid: PBFA97CFB590B2093
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[10m]))
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 0.9
+    - uid: node-memory-low
+      title: NodeMemoryLow
+      condition: B
+      for: 30m
+      noDataState: NoData
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: '{{ $labels.instance }} has only {{ humanizePercentage $values.A.Value }} of its memory available'
+        description: Fires below 7% available, about 9 GiB on pve, which needs ~8 GiB headroom. pve sits at ~13% because its VMs lock their RAM; the k8s nodes stay above 40%.
+      data:
+        - refId: A
+          datasourceUid: PBFA97CFB590B2093
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: min by (instance) (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            conditions:
+              - evaluator:
+                  type: lt
+                  params:
+                    - 0.07
+    - uid: node-disk-busy
+      title: NodeDiskBusy
+      condition: B
+      for: 30m
+      noDataState: NoData
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: '{{ $labels.device }} on {{ $labels.instance }} has been over 90% busy for 30+ minutes, now {{ humanizePercentage $values.A.Value }}'
+        description: Fires above 90% busy. The 14-day peak was 27% on the SATA system disks and 14% on the Ceph NVMe disks.
+      data:
+        - refId: A
+          datasourceUid: PBFA97CFB590B2093
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: max by (instance, device) (rate(node_disk_io_time_seconds_total{device=~"sd.+|nvme.+"}[10m]))
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 0.9
+    - uid: node-filesystem-full
+      title: NodeFilesystemFull
+      condition: B
+      for: 1h
+      noDataState: NoData
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: '{{ $labels.mountpoint }} on {{ $labels.instance }} is {{ humanizePercentage $values.A.Value }} full'
+        description: Fires above 85% for an hour. On k8s nodes kubelet image GC starts at 85% and evicts pods at 90%, so an hour above 85% means GC could not free space.
+      data:
+        - refId: A
+          datasourceUid: PBFA97CFB590B2093
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: 1 - min by (instance, mountpoint) (node_filesystem_avail_bytes{mountpoint=~"/|/var"} / node_filesystem_size_bytes{mountpoint=~"/|/var"})
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 0.85

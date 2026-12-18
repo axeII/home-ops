@@ -5,15 +5,20 @@ metadata:
   name: cluster
 spec:
   talos:
-    # renovate: datasource=docker depName=ghcr.io/siderolabs/installer
-    version: v1.13.9
+    # renovate: datasource=github-releases depName=siderolabs/talos
+    version: v1.14.7
   policy:
     debug: false
     force: false
-    rebootMode: default
+    # A default (kexec) reboot skips firmware, so the Arc A310 passed through
+    # to k8s-0 never resets and its i915 GuC stays wedged. Power-cycle instead.
+    rebootMode: powercycle
     placement: hard
     timeout: 30m
     stage: false
+    # Fast reboots can orphan RBD VolumeAttachments and leave rescheduled pods
+    # stuck on Multi-Attach errors.
+    waitForVolumeDetach: true
   parallelism: 1
   maintenance:
     windows:
@@ -28,57 +33,86 @@ spec:
       kind: CephCluster
       name: rook-ceph
       namespace: rook-ceph
-      expr: status.ceph.health in ["HEALTH_OK"]
+      description: Ceph healthy apart from noout and muted AUTH_INSECURE
+      # The ceph-set-noout pre-hook puts Ceph in HEALTH_WARN (OSDMAP_FLAGS) for
+      # the whole run, so a bare HEALTH_OK check can never pass after the first
+      # node and the post-hook never clears noout. Allow that flag and the
+      # muted AUTH_INSECURE_* checks; anything else (OSD_DOWN, MON_DOWN,
+      # PG_DEGRADED, ...) still holds the next node until Ceph recovers.
+      expr: >-
+        status.ceph.health == "HEALTH_OK" ||
+        (status.ceph.health == "HEALTH_WARN" &&
+        status.ceph.details.all(k, k == "OSDMAP_FLAGS" || k.startsWith("AUTH_INSECURE")))
   hooks:
     pre:
       - name: ceph-set-noout
-        image: docker.io/rook/ceph:v1.20.5
+        image: docker.io/rook/ceph:v1.21.3
         command:
           - sh
           - -c
         args:
           - >-
-            printf '[global]\n\tmon_host = %s\n' "$(cat /etc/ceph/mon_host)"
-            > /tmp/ceph.conf &&
-            printf '[client.admin]\n\tkey = %s\n' "$CEPH_SECRET" > /tmp/keyring
+            printf '[global]\n\tmon_host = %s\n' "$MON_HOST" > /tmp/ceph.conf
             &&
-            ceph -c /tmp/ceph.conf --keyring /tmp/keyring osd set noout
+            printf '[client.tuppr]\n\tkey = %s\n' "$CEPH_KEY" > /tmp/keyring
+            &&
+            ceph -c /tmp/ceph.conf --keyring /tmp/keyring -n client.tuppr
+            osd set noout
         env:
-          - name: CEPH_SECRET
+          # Both values are mirrored live out of the rook-ceph namespace by the
+          # tuppr-ceph ExternalSecret, so they cannot go stale.
+          - name: CEPH_KEY
             valueFrom:
               secretKeyRef:
-                name: rook-ceph-mon
-                key: ceph-secret
+                name: tuppr-ceph
+                key: ceph-key
+          - name: MON_HOST
+            valueFrom:
+              secretKeyRef:
+                name: tuppr-ceph
+                key: mon_host
         volumeMounts:
-          - name: ceph-config
-            mountPath: /etc/ceph
+          # tuppr builds hook pods with readOnlyRootFilesystem: true, so the
+          # redirects above need a writable /tmp. fsGroup 65532 on the hook pod
+          # makes this emptyDir writable by the hook's uid.
+          - name: tmp
+            mountPath: /tmp
         volumes:
-          - name: ceph-config
-            secret:
-              secretName: rook-ceph-config
+          - name: tmp
+            emptyDir: {}
     post:
       - name: ceph-unset-noout
-        image: docker.io/rook/ceph:v1.20.5
+        image: docker.io/rook/ceph:v1.21.3
         command:
           - sh
           - -c
         args:
           - >-
-            printf '[global]\n\tmon_host = %s\n' "$(cat /etc/ceph/mon_host)"
-            > /tmp/ceph.conf &&
-            printf '[client.admin]\n\tkey = %s\n' "$CEPH_SECRET" > /tmp/keyring
+            printf '[global]\n\tmon_host = %s\n' "$MON_HOST" > /tmp/ceph.conf
             &&
-            ceph -c /tmp/ceph.conf --keyring /tmp/keyring osd unset noout
+            printf '[client.tuppr]\n\tkey = %s\n' "$CEPH_KEY" > /tmp/keyring
+            &&
+            ceph -c /tmp/ceph.conf --keyring /tmp/keyring -n client.tuppr
+            osd unset noout
         env:
-          - name: CEPH_SECRET
+          # Both values are mirrored live out of the rook-ceph namespace by the
+          # tuppr-ceph ExternalSecret, so they cannot go stale.
+          - name: CEPH_KEY
             valueFrom:
               secretKeyRef:
-                name: rook-ceph-mon
-                key: ceph-secret
+                name: tuppr-ceph
+                key: ceph-key
+          - name: MON_HOST
+            valueFrom:
+              secretKeyRef:
+                name: tuppr-ceph
+                key: mon_host
         volumeMounts:
-          - name: ceph-config
-            mountPath: /etc/ceph
+          # tuppr builds hook pods with readOnlyRootFilesystem: true, so the
+          # redirects above need a writable /tmp. fsGroup 65532 on the hook pod
+          # makes this emptyDir writable by the hook's uid.
+          - name: tmp
+            mountPath: /tmp
         volumes:
-          - name: ceph-config
-            secret:
-              secretName: rook-ceph-config
+          - name: tmp
+            emptyDir: {}

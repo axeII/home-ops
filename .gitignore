@@ -13,12 +13,24 @@
 # Kubernetes
 kubeconfig
 talosconfig
+# topf render output: full machine configs, with secrets
+/talos/output/
 # Misc.
 .private/
 .task/
 .venv/
-.opencode/skills/cloudflare/
 .DS_Store
 Thumbs.db
 
-.opencode/skills/cloudflare/SKILL.md
+# Claude Code - config is symlinked in from outside the repo, plus local state
+/CLAUDE.md
+/GLOSSARY.md
+/.claude/agents
+/.claude/commands
+/.claude/skills
+/.claude/settings.json
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+
+# Linked git worktrees created by Claude Code agents
+.claude/worktrees/

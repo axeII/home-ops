@@ -28,14 +28,24 @@ spec:
           app:
             image:
               repository: gotson/komga
-              tag: "1.26.3@sha256:6c2a967bbe9acefd05933b2eb498f34afe96a83c6f7f8ab0acb512a1bb3ab50f"
+              tag: "1.30.3@sha256:3585021bc37f2a6dd4247c7501c918cf5d760f4e20aaded6cbdc02730369e115"
             env:
               TZ: Europe/Paris
               SERVER_PORT: &port 8080
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_PROVIDER: pocketid
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_CLIENTNAME: Pocket ID
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_SCOPE: openid,email
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_AUTHORIZATIONGRANTTYPE: authorization_code
+              SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_POCKETID_REDIRECTURI: "{baseUrl}/{action}/oauth2/code/{registrationId}"
+              SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_POCKETID_ISSUERURI: https://id.juno.moe
+              SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_POCKETID_USERNAMEATTRIBUTE: sub
+            envFrom:
+              - secretRef:
+                  name: komga-secret
             resources:
               requests:
                 cpu: 15m
-                memory: 1Gi
+                memory: 768Mi
               limits:
                 memory: 2Gi
     service:
@@ -47,6 +57,7 @@ spec:
       app:
         annotations:
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/komga.png
         hostnames:
           - "{{ .Release.Name }}.juno.moe"

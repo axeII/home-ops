@@ -5,3 +5,5 @@ kind: Kustomization
 namespace: security
 components:
   - ../../components/common
+resources:
+  - ./pocket-id/ks.yaml

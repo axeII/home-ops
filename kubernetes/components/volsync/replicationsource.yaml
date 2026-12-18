@@ -1,5 +1,6 @@
 ---
-# yayamlls-disable-file
+# No $schema: Flux postBuild substitutions land in typed fields here, so the
+# source is exempt in .yayamlls.yaml and validated rendered via --render.
 apiVersion: volsync.backube/v1alpha1
 kind: ReplicationSource
 metadata:
@@ -7,7 +8,7 @@ metadata:
 spec:
   sourcePVC: ${APP}
   trigger:
-    schedule: 0 2 * * *
+    schedule: 0 23 * * *
   kopia:
     accessModes:
       - ${VOLSYNC_SNAP_ACCESSMODES:=ReadWriteOnce}

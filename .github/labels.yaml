@@ -1,20 +1,22 @@
 ---
-# Areas
-- { name: "area/bootstrap", color: "0e8a16" }
-- { name: "area/github", color: "0e8a16" }
+# Areas: the Labeler sets these from changed files (.github/labeler.yaml)
 - { name: "area/kubernetes", color: "0e8a16" }
-- { name: "area/minecraft", color: "0e8b16" }
+- { name: "area/vm", color: "0e8a16" }
+- { name: "area/tools", color: "0e8a16" }
+- { name: "area/github", color: "0e8a16" }
+- { name: "area/talos", color: "0e8a16" }
+- { name: "area/docs", color: "0e8a16" }
+# Topics, applied by hand on issues
 - { name: "area/networking", color: "0e8a16" }
 - { name: "area/observability", color: "0e8a16" }
-- { name: "area/secrets", color: "0e8a16" }
 - { name: "area/storage", color: "0e8a16" }
-- { name: "area/talos", color: "0e8a16" }
 # Renovate Types
 - { name: "renovate/container", color: "027fa0" }
 - { name: "renovate/github-action", color: "027fa0" }
 - { name: "renovate/grafana-dashboard", color: "027fa0" }
 - { name: "renovate/github-release", color: "027fa0" }
 - { name: "renovate/helm", color: "027fa0" }
+- { name: "renovate/mise", color: "027fa0" }
 - { name: "renovate/oci", color: "027fa0" }
 - { name: "renovate/pip", color: "027fa0" }
 # Semantic Type
@@ -25,6 +27,11 @@
 - { name: "type/digest", color: "ffeC19" }
 # Uncategorized
 - { name: "do not merge", color: "ee0701" }
+# Excluded by auto-merge; label-sync prunes anything not listed
+# here, so it has to be declared to survive.
+- { name: "hold", color: "ee0701" }
+# Applied by hand to tell the Flate CRD guard a deletion was reviewed and is intended.
+- { name: "crd-deletion-ack", color: "fbca04" }
 # General
 - { name: "bug", color: "a4ffae" }
 - { name: "deploy", color: "1f6feb" }
@@ -32,11 +39,8 @@
 - { name: "broken", color: "ee0701" }
 # Status
 - { name: "status/priority", color: "519fd0" }
-# Merge Action
-- { name: "auto-merge", color: "0e8a16" }
+# Set by auto-merge on the Renovate PRs it leaves to a human.
 - { name: "needs-review", color: "ff9800" }
-# Risk
-- { name: "risk/critical", color: "ee0701" }
 # Community
 - { name: "documentation", color: "0075ca" }
 - { name: "good first issue", color: "7057ff" }

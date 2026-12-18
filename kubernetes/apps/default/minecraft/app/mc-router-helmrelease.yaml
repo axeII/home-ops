@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://crd.movishell.pl/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -9,7 +9,15 @@ spec:
     kind: OCIRepository
     name: mc-router
   interval: 1h
+  # Flux reverts manual edits here, including a scale to 0. To take Minecraft
+  # offline, disable the port-forward on the router or set replicaCount: 0.
+  driftDetection:
+    mode: enabled
   values:
+    image:
+      repository: itzg/mc-router
+      tag: 1.57.4
+      pullPolicy: IfNotPresent
     minecraftRouter:
       autoScale:
         up:
@@ -17,6 +25,12 @@ spec:
         down:
           enabled: true
           after: "30m"
+      metrics:
+        backend: prometheus
+    extraEnv:
+      KUBE_NAMESPACE: default
+      AUTO_SCALE_WAKE_KICK_MESSAGE: "The server is waking up - join again in about 3 minutes"
+      RECORD_LOGINS: "true"
     resources:
       limits:
         memory: 64Mi
@@ -29,3 +43,25 @@ spec:
         port: 25565
         annotations:
           lbipam.cilium.io/ips: "192.168.69.102"
+          external-dns.kubernetes.io/hostname: "mc.${SECRET_DOMAIN}"
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: ClusterRole
+              name: mc-router
+            patch: |
+              $patch: delete
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: ClusterRole
+              metadata:
+                name: mc-router
+          - target:
+              kind: ClusterRoleBinding
+              name: mc-router
+            patch: |
+              $patch: delete
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: ClusterRoleBinding
+              metadata:
+                name: mc-router

@@ -25,9 +25,9 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            image:
+            image: &image
               repository: ghcr.io/home-operations/home-assistant
-              tag: 2026.8.2@sha256:84f5b1b26e1597a3d5a19a7b6e2ed085ec8e3fffcbe46049acf62f9e25ea400e
+              tag: 2026.12.2@sha256:5eeac1a1a11e751d20d436400ecd34d7fd50f5e63db244129ae8501171276aa4
             env:
               TZ: Europe/Paris
               HASS_HTTP_TRUSTED_PROXY_1: 192.168.69.0/24
@@ -35,7 +35,7 @@ spec:
             envFrom:
               - secretRef:
                   name: home-assistant-secret
-            securityContext:
+            securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities:
@@ -44,8 +44,47 @@ spec:
             resources:
               requests:
                 cpu: 10m
+                memory: 1Gi
               limits:
                 memory: 2Gi
+        initContainers:
+          auth-oidc:
+            image: *image
+            env:
+              # renovate: datasource=github-releases depName=christiaangoossens/hass-oidc-auth
+              AUTH_OIDC_VERSION: v1.4.0
+            command:
+              - python3
+              - -c
+              - |
+                import io, json, os, pathlib, shutil, sys, urllib.request, zipfile
+                version = os.environ["AUTH_OIDC_VERSION"]
+                dest = pathlib.Path("/config/custom_components/auth_oidc")
+                manifest = dest / "manifest.json"
+                if manifest.exists() and json.loads(manifest.read_text()).get("version") == version.lstrip("v"):
+                    print(f"auth_oidc {version} already installed")
+                    sys.exit(0)
+                url = f"https://github.com/christiaangoossens/hass-oidc-auth/releases/download/{version}/hass-oidc-auth.zip"
+                try:
+                    data = urllib.request.urlopen(url, timeout=60).read()
+                except Exception as err:
+                    if manifest.exists():
+                        print(f"download of auth_oidc {version} failed, keeping the installed version: {err}")
+                        sys.exit(0)
+                    raise
+                staging = dest.with_name("auth_oidc.new")
+                shutil.rmtree(staging, ignore_errors=True)
+                zipfile.ZipFile(io.BytesIO(data)).extractall(staging)
+                shutil.rmtree(dest, ignore_errors=True)
+                staging.rename(dest)
+                print(f"installed auth_oidc {version}")
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -68,6 +107,7 @@ spec:
         annotations:
           glance/name: Home Assistant
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png
           glance/description: "Home automation platform."
         hostnames:

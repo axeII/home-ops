@@ -25,8 +25,8 @@ spec:
         initContainers:
           init-db:
             image:
-              repository: ghcr.io/onedr0p/postgres-init
-              tag: 16
+              repository: ghcr.io/home-operations/postgres-init
+              tag: 17.6
             envFrom: &envFrom
               - secretRef:
                   name: atuin-secret
@@ -34,7 +34,7 @@ spec:
           app:
             image:
               repository: ghcr.io/atuinsh/atuin
-              tag: 18.19.0@sha256:4d0ccca1d151f860b3f469c60df78bf1ab798f15e88dc1912d31d6741653eb99
+              tag: 18.28.0@sha256:a48cb1a4821244db2e6c5dd05016acacc95fa0a0f2a4c0083c6e879bee28d80a
             env:
               ATUIN_HOST: 0.0.0.0
               ATUIN_PORT: &port 80
@@ -65,6 +65,7 @@ spec:
             resources:
               requests:
                 cpu: 10m
+                memory: 48Mi
               limits:
                 memory: 64Mi
     defaultPodOptions:
@@ -87,6 +88,7 @@ spec:
         annotations:
           glance/name: Atuin
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/atuin.png
           glance/description: "Shell history sync and search."
         hostnames:

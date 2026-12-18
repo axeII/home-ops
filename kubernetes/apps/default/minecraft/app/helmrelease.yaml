@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://crd.movishell.pl/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -22,24 +22,24 @@ spec:
     workloadAsStatefulSet: true
     strategyType: RollingUpdate
     replicaCount: 0
+    terminationGracePeriodSeconds: 120
     deploymentAnnotations:
       secret.reloader.stakater.com/reload: &secret minecraft-secret
     image:
+      pullPolicy: IfNotPresent
       repository: ghcr.io/itzg/minecraft-server
-      tag: 2026.8.0-java21
+      tag: 2026.12.0-java25
     resources:
       limits:
         memory: 10Gi
       requests:
         cpu: 1000m
-        memory: 9Gi
+        memory: 6Gi
     securityContext:
       runAsUser: 1000
     podSecurityContext:
       fsGroup: 2000
       fsGroupChangePolicy: "OnRootMismatch"
-    nodeSelector:
-      kubernetes.io/hostname: k8s-2
     livenessProbe:
       command:
         - mc-health
@@ -69,18 +69,28 @@ spec:
       TZ: "Europe/Paris"
       UID: 1000
       GID: 2000
+      INIT_MEMORY: 2G
     persistence:
       dataDir:
         enabled: true
         existingClaim: *app
     serviceAnnotations:
-      mc-router.itzg.me/defaultServer: "true"
+      # mc-router only routes clients whose handshake carries one of these names,
+      # so scans of the WAN IP get no status reply and cannot wake the server.
+      # The LAN IP stays listed for local clients.
+      mc-router.itzg.me/externalServerName: "mc.${SECRET_DOMAIN},192.168.69.102"
+      # Without an asleep MOTD mc-router answers status pings with nothing, so the
+      # server list shows it offline and nobody sends the login that wakes it.
+      mc-router.itzg.me/autoScaleAsleepMOTD: "Sleeping - press Join to wake it (~3 min)"
+      mc-router.itzg.me/autoScaleLoadingMOTD: "Waking up - join again in a few minutes"
+      # The 60s default is shorter than a cold start of this modded server
+      mc-router.itzg.me/autoScaleWaitTimeout: "300s"
     extraPodSpec:
       priorityClassName: system-cluster-critical
     minecraftServer:
       eula: true
       # renovate: datasource=custom.minecraft-release
-      version: 1.21.11
+      version: "26.3"
       type: FABRIC
       difficulty: normal
       whitelist: "Speeddrat,Anty0,phonyAustralian,TheHnatekmar,DemTriangles,MountHele\
@@ -92,42 +102,34 @@ spec:
       viewDistance: 12
       forceReDownload: false
       memory: 8G
-      jvmXXOpts: "-XX:+UseZGC -XX:+ZGenerational -XX:+DisableExplicitGC
-        -XX:+PerfDisableSharedMem -XX:+UnlockExperimentalVMOptions
-        -XX:+AlwaysPreTouch -XX:SoftMaxHeapSize=7g -XX:ConcGCThreads=2"
+      jvmXXOpts: "-XX:+UseZGC -XX:+UseCompactObjectHeaders -XX:+DisableExplicitGC
+        -XX:+PerfDisableSharedMem -XX:SoftMaxHeapSize=7g -XX:ConcGCThreads=2"
       rcon:
         enabled: true
         serviceType: ClusterIP
       serviceType: ClusterIP
-      spigetResources:
-        - 36618
-      spigotConfig: |
-        settings:
-          timeout-time: 90
-        world-settings:
-          default:
-            max-tick-time:
-              tile: 1000
-              entity: 1000
       serverProperties: |
         network-compression-threshold=512
         max-tick-time=60000
         player-idle-timeout=30
       extraPorts:
-        - name: map
-          containerPort: 8100
+        - name: metrics
+          containerPort: 25585
           protocol: TCP
           service:
             enabled: true
             embedded: false
             type: ClusterIP
-            port: 8100
+            port: 25585
       modrinth:
         projects:
+          - fabric-api
           - worldedit
           - ferrite-core
           - lithium
-          - distanthorizons:beta
+          - distanthorizons
+          - spark
+          - fabricexporter
   valuesFrom:
     - kind: Secret
       name: *secret

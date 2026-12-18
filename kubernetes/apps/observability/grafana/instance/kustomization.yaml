@@ -3,7 +3,35 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - ./alerting.yaml
+  - ./alertrulegroups.yaml
+  - ./dragonfly-dashboard.yaml
+  - ./externalsecret.yaml
   - ./grafana.yaml
   - ./grafanadashboards.yaml
-  - ./grafanadatasource.yaml
+  - ./home-dashboard.yaml
+  - ./minecraft-dashboard.yaml
+  - ./postgresql-dashboard.yaml
+  - ./proxmox-dashboard.yaml
   - ./servicemonitor.yaml
+configMapGenerator:
+  - name: grafana-dashboard-dragonfly
+    files:
+      - dragonfly.json=./dashboards/dragonfly.json
+  - name: grafana-dashboard-home
+    files:
+      - home.json=./dashboards/home.json
+  - name: grafana-dashboard-minecraft
+    files:
+      - minecraft.json=./dashboards/minecraft.json
+  - name: grafana-dashboard-postgresql
+    files:
+      - postgresql.json=./dashboards/postgresql.json
+  - name: grafana-dashboard-proxmox
+    files:
+      - proxmox.json=./dashboards/proxmox.json
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    # The dashboard JSON is full of ${...} Grafana variables.
+    kustomize.toolkit.fluxcd.io/substitute: disabled

@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: ghcr.io/karakeep-app/karakeep
-              tag: 0.33.2
+              tag: 0.36.0
             env:
               BROWSER_WEB_URL: http://karakeep-chrome.default.svc.cluster.local:9222
               CRAWLER_DOWNLOAD_BANNER_IMAGE: true
@@ -39,8 +39,16 @@ spec:
               DISABLE_NEW_RELEASE_CHECK: true
               COREPACK_INTEGRITY_KEYS: 0
               DISABLE_PASSWORD_AUTH: false
-              INFERENCE_TEXT_MODEL: gemini-2.0-flash
-              INFERENCE_IMAGE_MODEL: gemini-2.0-flash
+              OAUTH_WELLKNOWN_URL: https://id.juno.moe/.well-known/openid-configuration
+              OAUTH_PROVIDER_NAME: Pocket ID
+              OPENAI_BASE_URL: https://api.eu.mistral.ai/v1
+              OPENAI_REASONING_EFFORT: none
+              OPENAI_IMAGE_REASONING_EFFORT: none
+              INFERENCE_TEXT_MODEL: mistral-small-2603
+              INFERENCE_IMAGE_MODEL: mistral-small-2603
+              EMBEDDING_TEXT_MODEL: mistral-embed
+              EMBEDDING_DIMENSIONS: 1024
+              EMBEDDING_ENABLE_AUTO_INDEXING: true
             envFrom:
               - secretRef:
                   name: karakeep-secret
@@ -52,7 +60,7 @@ spec:
             resources:
               requests:
                 cpu: 10m
-                memory: 256Mi
+                memory: 512Mi
               limits:
                 memory: 2Gi
       chrome:
@@ -61,7 +69,7 @@ spec:
         containers:
           app:
             image:
-              repository: gcr.io/zenika-hub/alpine-chrome
+              repository: docker.io/zenika/alpine-chrome
               tag: 124
             command:
               - chromium-browser
@@ -79,7 +87,7 @@ spec:
                   - ALL
             resources:
               requests:
-                cpu: 10m
+                cpu: 100m
                 memory: 256Mi
               limits:
                 memory: 3Gi
@@ -102,7 +110,7 @@ spec:
           app:
             image:
               repository: docker.io/getmeili/meilisearch
-              tag: v1.53.1
+              tag: v1.60.1
             args:
               - /bin/meilisearch
               - --upgrade-db
@@ -116,7 +124,7 @@ spec:
             resources:
               requests:
                 cpu: 10m
-                memory: 512Mi
+                memory: 128Mi
               limits:
                 memory: 4Gi
     defaultPodOptions:
@@ -131,6 +139,7 @@ spec:
         annotations:
           glance/name: Bookmarks
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/karakeep-dark.png
           glance/description: "Bookmark manager with AI-powered features."
         hostnames:

@@ -4,7 +4,16 @@ name: Yayamlls
 on:
   pull_request:
     branches: ["main"]
-    paths: ["kubernetes/**"]
+    # Beyond the manifests, anything that governs how yayamlls behaves must
+    # re-run this gate: mise.toml pins the binary, and the config and schemas
+    # decide what it accepts. None of those change a manifest, so without
+    # listing them here a bump or a rule change would skip validation entirely.
+    paths:
+      - "kubernetes/**"
+      - "mise.toml"
+      - ".yayamlls.yaml"
+      - ".yayamlls-schemas/**"
+      - ".github/workflows/yayamlls.yaml"
 
 jobs:
   validate:
@@ -14,10 +23,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install yayamlls
-        run: go install github.com/home-operations/yayamlls/cmd/yayamlls@0.1.11
+      - name: Setup mise
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          # Only this job's tool — mise.toml also pins the workstation set.
+          install_args: "github:home-operations/yayamlls"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Validate manifests
-        run: |
-          export PATH="$(go env GOPATH)/bin:$PATH"
-          yayamlls validate kubernetes/
+        run: yayamlls validate kubernetes/

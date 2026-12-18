@@ -43,13 +43,15 @@ _... automated via [Flux](https://github.com/fluxcd/flux2), [Renovate](https://g
 
 ## 🤔 What is this?
 
-A Kubernetes homelab running real services - fully managed as code, automated as possible, and open source to show everyone how to break k8s :D. In this repository every deployment, every network policy, and every secret lives here. Some are SOPS encrypted, others use 1password connection. Renovate opens PRs, konflate reviews them, CI validates them, and the auto-merge pipeline deploys them to the cluster via flux.
+A Kubernetes homelab running real services - fully managed as code, automated as possible, and open source to show everyone how to break k8s 😆.
 
-> _Side note_: Though I mentioned this is automated some PRs like cilium upgrade, rook update are very critical and I have minimal time for my cluster and cannot jump in when PR automatically breaks my cluster for that reason.
+In this repository every deployment, every network policy, and every secret lives here. Some are SOPS encrypted, others use 1password connection. Renovate opens PRs, konflate reviews them, CI validates them, and the auto-merge pipeline deploys them to the cluster via flux.
 
-This repository has three types of PR. This way I try to safely automate as possible the upgrade process:
+> _Side note_: Most pull requests are automated, but cilium, rook, or flux updates are very critical. Those are always manul and that way it help me to maintain cluster with more ease and I don't have to randomly jump in to fix my cluster from a disaster.
+
+This repository has three types of PR automation. This way I try to safely automate as possible the upgrade process:
 - automated
-- deployed during release train (Friday/Saturday as during the weekend I can fix stuff)
+- minor updates spread over the week, at most three a day, so when something breaks I know which update did it
 - critical which can be merged only by me.
 
 It is also a reference for anyone curious about running Kubernetes at home. Whether you want to borrow a single app configuration or bootstrap your own cluster from scratch, everything you need is here.
@@ -64,7 +66,7 @@ My setup is a three [Talos Linux](https://www.talos.dev) control-plane nodes - a
 | **Storage** | [Rook-Ceph](https://rook.io) - distributed block storage · [csi-driver-nfs](https://github.com/kubernetes-csi/csi-driver-nfs) - NFS media shares · [VolSync](https://github.com/backube/volsync) + [Kopia](https://kopia.io) - PVC backup and replication |
 | **Secrets** | [SOPS](https://github.com/getsops/sops) + Age - encrypted secrets in Git · [external-secrets](https://github.com/external-secrets/external-secrets) + 1Password Connect · [cert-manager](https://cert-manager.io/) - Let's Encrypt TLS |
 | **GitOps** | [Flux CD](https://fluxcd.io) - GitOps operator · [Renovate](https://github.com/renovatebot/renovate) - automated updates · [Reloader](https://github.com/stakater/Reloader) - pod restart on config change · [KEDA](https://keda.sh/) - event-driven autoscaling |
-| **Observability** | [VictoriaMetrics](https://victoriametrics.com/) + [VictoriaLogs](https://victoriametrics.com/victorialogs/) - metrics and logs · [Grafana](https://grafana.com/) - dashboards · [Gatus](https://gatus.io/) - health checks · [Coroot](https://coroot.com/) - APM · [Kromgo](https://github.com/kashalls/kromgo) - badges · [Chaski](https://github.com/axeII/chaski) - alert routing |
+| **Observability** | [Alloy](https://grafana.com/oss/alloy-opentelemetry-collector/) - ships metrics and logs to [Prometheus](https://prometheus.io) + [Loki](https://grafana.com/oss/loki/) · [Grafana](https://grafana.com/) - dashboards · [Gatus](https://gatus.io/) - health checks · [Kromgo](https://github.com/kashalls/kromgo) - badges |
 | **Utilities** | [Spegel](https://github.com/spegel-org/spegel) - P2P image mirroring · [Metrics Server](https://github.com/kubernetes-sigs/metrics-server) · [Intel GPU Plugin](https://github.com/intel/intel-device-plugins-for-kubernetes) - hardware transcoding · [Dragonfly](https://www.dragonflydb.io/) - Redis-compatible cache |
 
 ### 💾 Hardware
@@ -88,29 +90,29 @@ Every dependency update follows the same fully-automated path from Renovate to t
 
 ```mermaid
 flowchart LR
-    RV[Renovate<br/>opens PRs hourly] --> LB[Labeler<br/>classifies PR by<br/>labels and path]
-    LB --> KL[Konflate<br/>renders cluster diff<br/>flags cautions]
-    KL --> FG{CI gates<br/>flate + yayamlls}
-    FG --> AM[Auto-Merge<br/>evaluates policy<br/>daily at 02:00 UTC]
-    AM -->|gates passed| MG[Merge PR]
+    RV[Renovate<br/>opens PRs] --> CI{CI<br/>flate, yayamlls,<br/>container scan}
+    RV --> KL[Konflate<br/>renders cluster diff<br/>flags cautions]
+    CI --> AM[Auto-Merge<br/>one PR per run,<br/>oldest first]
+    KL --> AM
+    AM -->|policy passed| MG[Merge PR]
     MG --> FX[Flux<br/>applies to cluster]
+    MG -->|push to main<br/>starts next run| AM
 ```
 
-**Auto-merge policy** - the rules that decide whether a Renovate PR gets merged automatically or waits for human review:
+**Auto-merge policy** - which Renovate PRs merge without a human, by the files they change:
 
-| Category | Min age | Day constraint | Konflate gate | Auto-merge |
-| --- | --- | --- | --- | --- |
-| Patch / digest (`type/patch`, `type/digest`) | 2 days | Any | No failures, no cautions | Yes |
-| Minor (`type/minor`) | 3 days | Fri–Sat (Europe/Berlin) | No failures, no cautions | Yes |
-| Major - GitHub Actions (`type/major` + `renovate/github-action`) | 2 days | Any | No failures (cautions allowed) | Yes |
-| Major - other (`type/major`) | - | - | - | Manual |
-| Rook-Ceph, Cilium, Flux, Dragonfly | - | - | - | Manual |
-| `area/talos` label | - | - | - | Manual |
+| Area | Patch / digest | Minor | Major |
+| --- | --- | --- | --- |
+| Cluster (`kubernetes/**`), konflate must call the diff routine | 2 days | 3 days, max 3 a day | Manual |
+| VM docker compose (`vm/**`) | 2 days | 3 days, max 3 a day | Manual |
+| Workstation and CI tools (`mise.toml` only) | 1 day | 1 day | Manual |
+| GitHub Actions (`.github/**` only) | 2 days | 2 days | 2 days (action pins only) |
+| Talos, Rook-Ceph, Cilium, Flux, Dragonfly | Manual | Manual | Manual |
 
-- **Quiet window**: Sunday 00:00–05:00 UTC - no merges scheduled (Talos upgrade window).
-- **Sleep between merges**: 5 minutes (10 for minor release train) to let Flux reconcile before the next merge.
-- **Konflate** renders the full cluster diff for each PR, posts a blast-radius summary comment, and gates merges on render status. It runs inside the home network and is reachable as a best-effort check from GitHub Actions - the label/age/day gates are the hard floor.
-- Safe PRs are squash-merged automatically; high-blast-radius changes (Ceph, Talos, non-action majors) always require a human review.
+- **Quiet window**: all of Sunday (Talos upgrade window) and 23:00–02:00 Europe/Paris (backups).
+- **One at a time**: each run merges one PR after `main` has been still for 10 minutes, so Flux reconciles each change on its own.
+- **Konflate** renders the full cluster diff for each PR. A cluster PR merges only when konflate says the diff changes nothing but image tags and chart versions.
+- Anything left for a human gets the `needs-review` label. Full rules: [docs/auto-merge.md](docs/auto-merge.md).
 
 ## 📂 Repo layout
 
@@ -132,18 +134,17 @@ flowchart LR
 | App | Description |
 | --- | ----------- |
 | [Plex](https://plex.tv) | Media server and streaming |
-| [Plex-Music](https://github.com/axeII/chromatix) | Music streaming via Plexamp |
 | [Sonarr](https://sonarr.tv) | TV show collection manager |
 | [Radarr](https://radarr.video) | Movie collection manager |
 | [Prowlarr](https://prowlarr.com) | Torrent/usenet indexer manager |
 | [Sabnzbd](https://sabnzbd.org) | Usenet downloader |
-| [Unpackerr](https://unpackerr.zip) | Auto-extracts downloaded archives |
 | [Recyclarr](https://recyclarr.dev) | Syncs TRaSH Guides profiles |
 | [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) | Cloudflare anti-bot bypass |
 | [Seerr](https://github.com/seerr-team/seerr) | Media request management |
-| [Tautulli](https://tautulli.com) | Plex statistics and monitoring |
 | [Komga](https://komga.org) | Comic/manga/ebook library |
 | [Kapowarr](https://github.com/Casvt/Kapowarr) | Comic book collection manager |
+| [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server) | Manga and manhwa downloader feeding Komga |
+| [Bazarr](https://www.bazarr.media) | Subtitle downloader for Sonarr and Radarr |
 
 ### Home & Productivity
 
@@ -152,7 +153,7 @@ flowchart LR
 | [Home Assistant](https://www.home-assistant.io) | Home automation platform |
 | [Glance](https://github.com/glanceapp/glance) | Personal dashboard |
 | [Karakeep](https://github.com/karakeep-app/karakeep) | Bookmark manager |
-| [Paperless-ngx](https://docs.paperless-ngx.com) | Document management with OCR |
+| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | Document management with OCR |
 | [Docmost](https://docmost.com) | Collaborative wiki and notes |
 | [AFFiNE](https://affine.pro) | Knowledge base workspace |
 | [Atuin](https://atuin.sh) | Shell history sync server |
@@ -162,7 +163,7 @@ flowchart LR
 | App | Description |
 | --- | ----------- |
 | [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks) | Secure external ingress |
-| [Echo Server](https://github.com/mendhak/http-https-echo) | Ingress/connectivity testing |
+| [Echo Server](https://hub.docker.com/r/mendhak/http-https-echo) | Ingress/connectivity testing |
 | [Proxmox](https://www.proxmox.com) | Reverse proxy to hypervisor |
 | [TrueNAS](https://www.truenas.com) | Reverse proxy to storage |
 | [Minecraft](https://minecraft.net) | Game server |
@@ -176,7 +177,8 @@ This repo is a living reference - borrow what you like, ignore what you don't. H
 - **A domain** with DNS managed by a provider external-dns supports (Cloudflare, Route53, etc.).
 - **A secrets backend** - this repo uses 1Password Connect + external-secrets, but anything with an external-secrets provider works.
 - **An Age key** for SOPS-encrypted secrets (`age-keygen`).
-- **Workstation tooling**: `talosctl`, `flux`, `just`, `helmfile`, `talhelper`, `sops`, `kubectl`.
+- **Workstation tooling**: install [mise](https://mise.jdx.dev), then run `mise install`. `mise.toml` pins every tool the repo needs (`talosctl`, `flux`, `just`, `helmfile`, `topf`, `sops`, `kubectl`, `flate`, `yayamlls`, and others) and CI installs from the same file.
+- **Git workflow**: plain git with one worktree per change. `just worktree <branch>` creates `../home-ops-<branch>` from `origin/main` and, inside [herdr](https://herdr.dev), opens it as its own workspace with Claude Code already running. Worktrees read `kubeconfig`, `age.key` and `talosconfig` from the main checkout, so those files live in one place.
 - **Nodes**: at least one Talos-capable machine (bare metal, Proxmox VM, or any hypervisor). Three control-plane nodes are recommended.
 
 ### What to swap when forking
@@ -195,10 +197,9 @@ This repo is opinionated and personal. These are the hardcoded values you will n
 
 ### Bootstrap path
 
-Once you have edited `talos/patches/` to match your hardware, follow these steps:
+Once you have edited `talos/topf.yaml` and `talos/patches/` to match your hardware, follow these steps:
 
 ```sh
-just talos-genconfig      # Regenerate Talos configs from patches
 just bootstrap-age-key    # Generate SOPS Age key (age.key)
 just bootstrap-talos      # Apply Talos config, bootstrap cluster, fetch kubeconfig
 just bootstrap-apps       # Deploy core operators (Cilium, cert-manager, Flux) via Helmfile

@@ -10,6 +10,9 @@ Catches common mistakes before Flux applies them to the cluster:
 - Component paths that don't exist
 - dependsOn referencing Kustomizations that aren't defined
 - Duplicate resource references in kustomizations
+- talosctl/kubectl pins drifting from the cluster versions they talk to
+- A Kubernetes version the pinned Talos does not support, or tuppr upgrade
+  CRs disagreeing with talos/topf.yaml
 """
 
 import sys
@@ -19,6 +22,20 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APPS_DIR = ROOT / "kubernetes" / "apps"
 FLUX_DIR = ROOT / "kubernetes" / "flux"
+MISE_TOML = ROOT / "mise.toml"
+TOPF_YAML = ROOT / "talos" / "topf.yaml"
+UPGRADE_DIR = APPS_DIR / "system-upgrade" / "app"
+
+# Kubernetes minors each Talos minor supports, inclusive. Copied from
+# MinimumKubernetesVersion / MaximumKubernetesVersion in Talos's
+# pkg/machinery/compatibility/talos1XX/talos1XX.go, which is what Talos itself
+# enforces on upgrade-k8s (the docs support matrix has lagged it before).
+# A Talos minor missing here is an error, not a pass: moving to a new Talos
+# minor starts with adding its row.
+TALOS_KUBERNETES_SUPPORT = {
+    (1, 13): ((1, 31), (1, 36)),
+    (1, 14): ((1, 32), (1, 37)),
+}
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -379,6 +396,108 @@ def check_common_component():
             warnings.append(f"Missing common component: {rel(ns_kustomization)}")
 
 
+def check_client_tool_versions():
+    """Client tools in mise.toml must match the cluster in talos/topf.yaml.
+
+    talosctl and kubectl are pinned in mise.toml; the cluster they talk to is
+    pinned in talos/topf.yaml. Renovate groups each tool with its cluster
+    version so they move together; this catches one side bumped without the
+    other.
+    """
+    if not MISE_TOML.exists() or not TOPF_YAML.exists():
+        return
+    try:
+        mise = MISE_TOML.read_text()
+        topf_yaml = TOPF_YAML.read_text()
+    except OSError:
+        return
+
+    pairs = [
+        ("talosctl", r'^talosctl\s*=\s*"([^"]+)"', r"^talosVersion:\s*v?(\S+)"),
+        ("kubectl", r'^kubectl\s*=\s*"([^"]+)"', r"^kubernetesVersion:\s*v?(\S+)"),
+    ]
+    for tool, tool_re, cluster_re in pairs:
+        pinned = re.search(tool_re, mise, re.MULTILINE)
+        cluster = re.search(cluster_re, topf_yaml, re.MULTILINE)
+        if not pinned or not cluster:
+            continue
+        if pinned.group(1) != cluster.group(1):
+            errors.append(
+                f"{tool} is {pinned.group(1)} in mise.toml but the cluster is "
+                f"{cluster.group(1)} in talos/topf.yaml - bump both together"
+            )
+
+
+def minor(version: str):
+    m = re.match(r"v?(\d+)\.(\d+)", version)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def fmt(m) -> str:
+    return f"{m[0]}.{m[1]}"
+
+
+def check_cluster_versions():
+    """Kubernetes must be a version the pinned Talos supports.
+
+    Talos and Kubernetes arrive as separate Renovate PRs, so nothing in review
+    shows the pair side by side. This fails a PR that would leave
+    kubernetesVersion outside the range talosVersion supports - in either
+    direction, so a Talos bump that drops the running Kubernetes minor fails too.
+
+    tuppr applies the versions in its TalosUpgrade / KubernetesUpgrade CRs, not
+    topf.yaml, so those must match topf.yaml for the check to mean anything.
+    """
+    if not TOPF_YAML.exists():
+        return
+    try:
+        topf_yaml = TOPF_YAML.read_text()
+    except OSError:
+        return
+
+    talos = re.search(r"^talosVersion:\s*(\S+)", topf_yaml, re.MULTILINE)
+    k8s = re.search(r"^kubernetesVersion:\s*(\S+)", topf_yaml, re.MULTILINE)
+    if not talos or not k8s:
+        errors.append("talos/topf.yaml: talosVersion or kubernetesVersion not found")
+        return
+    talos, k8s = talos.group(1), k8s.group(1)
+
+    for cr, pinned in (("talos-upgrade.yaml", talos), ("kubernetes-upgrade.yaml", k8s)):
+        path = UPGRADE_DIR / cr
+        try:
+            found = re.search(r"^\s+version:\s*(\S+)", path.read_text(), re.MULTILINE)
+        except OSError:
+            errors.append(f"{rel(path)}: not found")
+            continue
+        if not found:
+            errors.append(f"{rel(path)}: spec version not found")
+        elif found.group(1).lstrip("v") != pinned.lstrip("v"):
+            errors.append(
+                f"{rel(path)} upgrades to {found.group(1)} but talos/topf.yaml "
+                f"pins {pinned} - bump both together"
+            )
+
+    talos_minor, k8s_minor = minor(talos), minor(k8s)
+    if not talos_minor or not k8s_minor:
+        errors.append(f"talos/topf.yaml: cannot parse {talos} / {k8s}")
+        return
+    supported = TALOS_KUBERNETES_SUPPORT.get(talos_minor)
+    if not supported:
+        errors.append(
+            f"Talos {fmt(talos_minor)} has no row in TALOS_KUBERNETES_SUPPORT "
+            "(scripts/find_mistakes.py) - add its Kubernetes range from the "
+            "Talos support matrix"
+        )
+        return
+    lo, hi = supported
+    if not lo <= k8s_minor <= hi:
+        first = "Talos" if k8s_minor > hi else "Kubernetes"
+        errors.append(
+            f"Kubernetes {k8s} is not supported by Talos {talos} "
+            f"(supports {fmt(lo)}-{fmt(hi)}) - upgrade {first} first"
+        )
+
+
 # ── Main ──────────────────────────────────────────────────────────────────
 
 def main():
@@ -391,6 +510,8 @@ def main():
         ("HelmRepository references", check_helm_repo_refs),
         ("dependsOn references", check_depends_on),
         ("Common component usage", check_common_component),
+        ("Client tool versions", check_client_tool_versions),
+        ("Talos/Kubernetes compatibility", check_cluster_versions),
     ]
 
     for name, check_fn in checks:

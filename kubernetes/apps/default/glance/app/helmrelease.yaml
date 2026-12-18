@@ -27,7 +27,7 @@ spec:
           glance:
             image:
               repository: glanceapp/glance
-              tag: v0.8.5@sha256:32ab73d80f2b8b5fb0735b0431deb36b93fbb6b2fb43592449b0178c8b83e350
+              tag: v0.8.8@sha256:4d7445bc7971836858ffddee5d7501f1efbabb6e694a45b1dde1a789bb1943bb
             env:
               TZ: Europe/Paris
             securityContext:
@@ -43,7 +43,7 @@ spec:
           k8s-extension:
             image:
               repository: ghcr.io/lukasdietrich/glance-k8s/glance-k8s
-              tag: v0.5.4@sha256:fe738335cae808c9b5821628f8bedffe862f50fb19a6e09595229e5354466f34
+              tag: v0.5.9@sha256:354aaf3a6d82cbd7f0e1288d67eac64a24382424f474424aae74b953afaba16b
             env:
               TZ: Europe/Paris
             securityContext:
@@ -69,6 +69,8 @@ spec:
         serviceAccount:
           identifier: *app
         pod:
+          # k8s-extension sidecar lists cluster resources through the Kubernetes API
+          automountServiceAccountToken: true
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000

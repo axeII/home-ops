@@ -25,18 +25,33 @@
       minimumGroupSize: 2,
     },
     {
+      // Talos and Kubernetes upgrade separately: each has its own tuppr CR, so
+      // grouping them only let one block the other. Each group carries its
+      // client tool from mise.toml so the client moves with the cluster it
+      // talks to. No datasource filter: mise pins the tools via the aqua
+      // backend, whose datasource is neither docker nor github-releases.
+      //
+      // Splitting them hides the pairing from review, so CI enforces it:
+      // scripts/find_mistakes.py fails a PR whose Kubernetes version the pinned
+      // Talos does not support.
       description: "Talos Group",
       groupName: "talos",
-      matchDatasources: ["docker"],
+      matchPackageNames: ["/talosctl/", "/siderolabs\\/talos/"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Kubernetes Group",
+      groupName: "kubernetes",
       matchPackageNames: [
-        "/installer/",
-        "/kubelet/",
-        "/talosctl/",
+        "/siderolabs\\/kubelet/",
+        "/kubectl/",
+        "/kubernetes\\/kubernetes/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
-      minimumGroupSize: 2,
     },
     {
       description: "Cert-Manager Group",
@@ -108,6 +123,24 @@
       groupName: "Spegel",
       matchDatasources: ["docker"],
       matchPackageNames: ["/spegel/"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Securo Group",
+      groupName: "securo",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/securo-finance\\/securo-/"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Wardrowbe Group",
+      groupName: "wardrowbe",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/anyesh\\/wardrowbe/"],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },

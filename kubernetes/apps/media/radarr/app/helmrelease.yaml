@@ -25,8 +25,8 @@ spec:
         initContainers:
           init-db:
             image:
-              repository: ghcr.io/onedr0p/postgres-init
-              tag: 16
+              repository: ghcr.io/home-operations/postgres-init
+              tag: 17.6
             envFrom: &envFrom
               - secretRef:
                   name: radarr-secret
@@ -34,14 +34,17 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/radarr
-              tag: 6.4.1.10545@sha256:260469d707617f4b5be1cd11a40be7e4889c63c5e7cdbc6a429626dc05863b6b
+              tag: 7.1.0.10948@sha256:d259bde2be6b1997c1832cf981d50017f919b305ed3dc9ce445c4661956553f3
             env:
               RADARR__APP__INSTANCENAME: Radarr
               RADARR__APP__THEME: auto
-              RADARR__AUTH__METHOD: External
-              RADARR__AUTH__REQUIRED: DisabledForLocalAddresses
+              RADARR__AUTH__METHOD: Oidc
+              RADARR__AUTH__OIDCAUTHORITY: https://id.juno.moe
+              RADARR__AUTH__OIDCSCOPES: openid email profile
+              RADARR__AUTH__REQUIRED: Enabled
               RADARR__LOG__LEVEL: info
               RADARR__SERVER__PORT: &port 7878
+              RADARR__SERVER__TRUSTEDNETWORKS: 10.42.0.0/16,192.168.69.0/24
               RADARR__UPDATE__BRANCH: develop
               TZ: Europe/Paris
             envFrom: *envFrom
@@ -61,8 +64,44 @@ spec:
             resources:
               requests:
                 cpu: 10m
+                memory: 512Mi
               limits:
                 memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+          exportarr:
+            image:
+              repository: ghcr.io/onedr0p/exportarr
+              tag: v2.3.0@sha256:af535d94061cf97a52e1661945ffba78c03f9443eae7c0da1a80a5a4be56b520
+            args:
+              - radarr
+            env:
+              PORT: &metricsPort 9707
+              URL: http://localhost:7878
+              API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: radarr-secret
+                    key: RADARR__AUTH__APIKEY
+            probes:
+              liveness: &exportarrProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *metricsPort
+              readiness: *exportarrProbe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -93,6 +132,7 @@ spec:
       app:
         annotations:
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/radarr.png
         hostnames:
           - "{{ .Release.Name }}.juno.moe"
@@ -122,3 +162,14 @@ spec:
         ports:
           http:
             port: *port
+          metrics:
+            port: *metricsPort
+    serviceMonitor:
+      app:
+        serviceName: *app
+        endpoints:
+          - port: metrics
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s

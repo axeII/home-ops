@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: ghcr.io/dragonflydb/operator
-              tag: v1.6.1@sha256:b11411142935f92ed0ec30a5ddeb31680e09ab66beecb827cb0224f1c4238638
+              tag: v1.9.0@sha256:f8e9af77aaa4d82714eea7cf919c1ae2250eef7502b4cfd9f8a975854d2a00e5
             command: ["/manager"]
             args:
               - --health-probe-bind-address=:8081
@@ -57,6 +57,7 @@ spec:
             resources:
               requests:
                 cpu: 10m
+                memory: 64Mi
               limits:
                 memory: 128Mi
             securityContext:
@@ -65,6 +66,8 @@ spec:
               capabilities: { drop: ["ALL"] }
 
         pod:
+          # The operator talks to the Kubernetes API
+          automountServiceAccountToken: true
           labels:
             control-plane: controller-manager
           securityContext:

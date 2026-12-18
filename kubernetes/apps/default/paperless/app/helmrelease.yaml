@@ -6,6 +6,8 @@ metadata:
   name: &app paperless
 spec:
   interval: 1h
+  # Startup probe alone allows ~580s; v3 migrations need more than Helm's 5m default.
+  timeout: 15m
   chartRef:
     kind: OCIRepository
     name: app-template
@@ -14,9 +16,10 @@ spec:
       retries: 3
   upgrade:
     cleanupOnFail: true
+    # No rollback: paperless migrates its database on startup, so the previous
+    # image cannot run on the migrated schema. Fail forward instead.
     remediation:
-      strategy: rollback
-      retries: 3
+      retries: 0
   values:
     controllers:
       paperless:
@@ -36,17 +39,14 @@ spec:
           app:
             image:
               repository: ghcr.io/paperless-ngx/paperless-ngx
-              tag: 2.20.15@sha256:6c86cad803970ea782683a8e80e7403444c5bf3cf70de63b4d3c8e87500db92f
+              tag: 3.6.2@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628
             env:
               COMPOSE_PROJECT_NAME: paperless
-              PAPERLESS_CONSUMER_POLLING: "60"
               PAPERLESS_CONSUMER_RECURSIVE: "true"
               PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS: "true"
               PAPERLESS_DATA_DIR: /library/data
               PAPERLESS_MEDIA_ROOT: /library/media
               PAPERLESS_CONSUMPTION_DIR: /library/consume
-              PAPERLESS_ENABLE_HTTP_REMOTE_USER: "true"
-              # PAPERLESS_HTTP_REMOTE_USER_HEADER_NAME: HTTP_X_AUTH_REQUEST_EMAIL
               PAPERLESS_OCR_LANGUAGES: ces eng
               PAPERLESS_OCR_LANGUAGE: ces
               PAPERLESS_PORT: &port 8000
@@ -57,6 +57,18 @@ spec:
               PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://localhost:3000
               PAPERLESS_TIKA_ENDPOINT: http://localhost:9998
               PAPERLESS_URL: https://docs.juno.moe
+              PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
+              PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS: "false"
+              PAPERLESS_SESSION_COOKIE_AGE: "86400"
+              PAPERLESS_AI_ENABLED: "true"
+              PAPERLESS_AI_LLM_BACKEND: openai-like
+              PAPERLESS_AI_LLM_ENDPOINT: https://api.eu.mistral.ai/v1
+              PAPERLESS_AI_LLM_MODEL: mistral-small-2603
+              PAPERLESS_AI_LLM_EXTRA_PARAMS: '{"reasoning_effort": "none"}'
+              PAPERLESS_AI_LLM_EMBEDDING_BACKEND: openai-like
+              PAPERLESS_AI_LLM_EMBEDDING_MODEL: mistral-embed
+              PAPERLESS_AI_LLM_ALLOW_INTERNAL_ENDPOINTS: "false"
+              PAPERLESS_AI_LLM_OUTPUT_LANGUAGE: en-us
               USERMAP_UID: 1000
               USERMAP_GID: 1000
             envFrom:
@@ -65,7 +77,8 @@ spec:
             resources:
               requests:
                 cpu: 25m
-                memory: 3Gi
+                # Peaked at 850 MiB (Nov 2026); OCR bursts use the 6Gi limit.
+                memory: 1Gi
               limits:
                 memory: 6Gi
             securityContext:
@@ -79,6 +92,11 @@ spec:
                   httpGet:
                     path: /
                     port: *port
+                    # 3.5 restricts ALLOWED_HOSTS to PAPERLESS_URL; the kubelet's default
+                    # Host (pod IP) gets a 400 DisallowedHost.
+                    httpHeaders: &probeHost
+                      - name: Host
+                        value: docs.juno.moe
                   initialDelaySeconds: 0
                   periodSeconds: 60
                   timeoutSeconds: 10
@@ -90,6 +108,7 @@ spec:
                   httpGet:
                     path: /
                     port: *port
+                    httpHeaders: *probeHost
                   initialDelaySeconds: 0
                   periodSeconds: 30
                   timeoutSeconds: 2
@@ -101,6 +120,7 @@ spec:
                   httpGet:
                     path: /
                     port: *port
+                    httpHeaders: *probeHost
                   initialDelaySeconds: 180
                   timeoutSeconds: 3
                   failureThreshold: 40
@@ -123,7 +143,7 @@ spec:
           tika:
             image:
               repository: docker.io/apache/tika
-              tag: 3.3.1.0-full
+              tag: 3.4.0.0-full
             resources:
               requests:
                 cpu: 100m
@@ -144,6 +164,7 @@ spec:
         annotations:
           glance/name: Documents
           glance/show: "true"
+          glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/paperless-ngx.png
           glance/description: "Document management system"
         hostnames:

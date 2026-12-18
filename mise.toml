@@ -1,0 +1,47 @@
+# Workstation tooling for this repo. Local and CI both read this file, so the
+# validation pipeline runs identical binaries in both places.
+#
+#   mise install    installs everything below
+#   mise latest <t> shows the newest available version
+#
+# Renovate's built-in `mise` manager keeps these current.
+
+[tools]
+# Not in the mise registry, so these name the backend explicitly. Both publish
+# goreleaser darwin/linux binaries, so no Go toolchain is needed.
+# yayamlls is held at the version CI used before this migration; the bump to
+# 0.3.0 gets its own PR so a validation regression stays attributable.
+"github:home-operations/yayamlls" = "0.3.3"
+"github:home-operations/flate" = "0.8.2"
+"github:postfinance/topf" = "v0.6.2"
+
+# Must equal talosVersion / kubernetesVersion in talos/topf.yaml — these are
+# clients for that cluster. Renovate groups each with its cluster version, and
+# scripts/find_mistakes.py errors if they ever disagree.
+talosctl = "1.14.7"
+kubectl = "1.36.4"
+
+flux2 = "2.10.2"       # registry name is flux2; the binary is `flux`
+sops = "3.13.3"
+helmfile = "1.9.0"
+stern = "1.35.0"
+yq = "4.54.3"
+jq = "1.8.2"
+just = "1.59.0"
+fd = "10.5.2"
+gh = "2.107.0"
+pre-commit = "4.7.0"
+
+# pre-commit ships as a zipapp that runs on whatever python3 is on PATH, and
+# macOS still provides 3.9 — too old for pre-commit's bundled deps. Pinning
+# python here keeps the hooks working and also covers scripts/*.py.
+python = "3.15.3"
+
+# Replaces the former .envrc. kubeconfig, age.key and talosconfig are gitignored, so they exist
+# only in the main checkout. HOME_OPS_ROOT resolves to that checkout from any linked git worktree,
+# so every worktree uses the same copies.
+[env]
+HOME_OPS_ROOT = "{{ exec(command='dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"') }}"
+KUBECONFIG = "{{env.HOME_OPS_ROOT}}/kubeconfig"
+SOPS_AGE_KEY_FILE = "{{env.HOME_OPS_ROOT}}/age.key"
+TALOSCONFIG = "{{env.HOME_OPS_ROOT}}/talos/clusterconfig/talosconfig"

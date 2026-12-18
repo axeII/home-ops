@@ -3,7 +3,7 @@ name: "Labeler"
 
 on:
   workflow_dispatch:
-  pull_request_target:
+  pull_request:
     branches: ["main"]
 
 jobs:
@@ -14,7 +14,20 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      - name: List open pull requests
+        id: open-prs
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "numbers<<EOF"
+            gh pr list --repo "${GITHUB_REPOSITORY}" --state open --limit 200 --json number --jq '.[].number'
+            echo "EOF"
+          } >> "${GITHUB_OUTPUT}"
+
       - name: Labeler
         uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7
         with:
           configuration-path: .github/labeler.yaml
+          pr-number: ${{ steps.open-prs.outputs.numbers }}

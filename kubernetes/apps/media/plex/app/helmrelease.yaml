@@ -20,11 +20,14 @@ spec:
   values:
     controllers:
       plex:
+        # Parked while Jellyfin replaces it (#4087). KEDA is paused at 0 in
+        # ks.yaml; this keeps a Helm upgrade from scaling it back to 1.
+        replicas: 0
         containers:
           app:
             image:
               repository: ghcr.io/home-operations/plex
-              tag: 1.43.3.10861@sha256:235402dacb4c66224052de3dfd4c444044e792185ab27dc83b5c200a55370492
+              tag: 1.43.6.11212@sha256:afd4533e19711e14c95f2f39d2fefe73076e4959a130f8bde8bbb048e2ad2821
             env:
               TZ: "Europe/Paris"
               PLEX_NO_AUTH_NETWORKS: 192.168.69.0/24
@@ -45,6 +48,7 @@ spec:
             resources:
               requests:
                 cpu: 100m
+                memory: 1Gi
               limits:
                 memory: 6Gi
                 gpu.intel.com/i915: 1
@@ -75,9 +79,11 @@ spec:
     route:
       app:
         annotations:
-          glance/show: "true"
+          glance/show: "false"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/plex.png
           glance/description: "Plex Media server"
+          # No health check while Plex is parked, or Gatus alerts on it.
+          gatus.home-operations.com/enabled: "false"
           gatus.home-operations.com/endpoint: |
             path: /identity
         hostnames: ["{{ .Release.Name }}.juno.moe"]

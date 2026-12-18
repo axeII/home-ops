@@ -6,10 +6,14 @@ namespace: default
 components:
   - ../../components/common
 resources:
+  - ./affine/ks.yaml
   - ./atuin/ks.yaml
   - ./glance/ks.yaml
   - ./karakeep/ks.yaml
   - ./docmost/ks.yaml
   - ./home-assistant/ks.yaml
   - ./minecraft/ks.yaml
+  - ./norish/ks.yaml
   - ./paperless/ks.yaml
+  - ./redlib/ks.yaml
+  - ./securo/ks.yaml
