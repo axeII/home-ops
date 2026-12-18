@@ -13,8 +13,7 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Redis clients from any namespace (the operator's own policy only allows
-    # same-namespace clients).
+    # Redis clients from any namespace.
     - from:
         - namespaceSelector: {}
       ports:
@@ -28,6 +27,19 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: alloy
+      ports:
+        - port: 9999
+          protocol: TCP
+    # Admin port from the operator and peers; operator v1.7.0+ no longer creates its own policy.
+    - from:
+        - podSelector:
+            matchLabels:
+              control-plane: controller-manager
+        - podSelector:
+            matchLabels:
+              app: dragonfly
+              app.kubernetes.io/name: dragonfly
+              app.kubernetes.io/part-of: dragonfly
       ports:
         - port: 9999
           protocol: TCP
