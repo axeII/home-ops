@@ -1,10 +1,10 @@
 # RBAC for the four ceph-csi plugin ServiceAccounts, copied from
-# ceph/ceph-csi-operator v1.1.0 config/csi-rbac/ (rbd and cephfs only; nfs and
+# ceph/ceph-csi-operator v1.1.1 config/csi-rbac/ (rbd and cephfs only; nfs and
 # nvmeof are not deployed). ceph-csi-operator does not create these objects and
-# the Rook chart does not template them, so they live in git. The v1.1.0 rules
-# are a superset of v1.0.4, so this works with Rook 1.20 and 1.21. Refresh from
-# upstream whenever Rook bumps ceph-csi-operator.
-# https://github.com/ceph/ceph-csi-operator/tree/v1.1.0/config/csi-rbac
+# the Rook chart does not template them, so they live in git. The rules are the
+# same in v1.1.0 and v1.1.1, and a superset of v1.0.4. Refresh from upstream
+# whenever Rook bumps ceph-csi-operator.
+# https://github.com/ceph/ceph-csi-operator/tree/v1.1.1/config/csi-rbac
 #
 # The ServiceAccounts are never pruned: running CSI pods hold tokens bound to
 # their UIDs, so a delete and recreate would break them until they restart.
