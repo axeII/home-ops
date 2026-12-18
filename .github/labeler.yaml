@@ -1,20 +1,25 @@
 ---
-area/bootstrap:
-  - changed-files:
-      - any-glob-to-any-file: bootstrap/**/*
-area/github:
-  - changed-files:
-      - any-glob-to-any-file: .github/**/*
 area/kubernetes:
   - changed-files:
-      - any-glob-to-any-file: kubernetes/**/*
-area/taskfile:
+      - any-glob-to-any-file:
+          - kubernetes/**
+          - bootstrap/**
+area/vm:
   - changed-files:
-      - any-glob-to-any-file: .taskfiles/**/*
-      - any-glob-to-any-file: Taskfile*
-area/minecraft:
+      - any-glob-to-any-file: vm/**
+area/tools:
   - changed-files:
-      - any-glob-to-any-file: kubernetes/**/minecraft/*
+      - any-glob-to-any-file: mise.toml
+area/github:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - .renovate/**
 area/talos:
   - changed-files:
       - any-glob-to-any-file: talos/**
+area/docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - docs/**
+          - "*.md"

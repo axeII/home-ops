@@ -1,14 +1,15 @@
 ---
-# Areas
-- { name: "area/bootstrap", color: "0e8a16" }
-- { name: "area/github", color: "0e8a16" }
+# Areas: the Labeler sets these from changed files (.github/labeler.yaml)
 - { name: "area/kubernetes", color: "0e8a16" }
-- { name: "area/minecraft", color: "0e8b16" }
+- { name: "area/vm", color: "0e8a16" }
+- { name: "area/tools", color: "0e8a16" }
+- { name: "area/github", color: "0e8a16" }
+- { name: "area/talos", color: "0e8a16" }
+- { name: "area/docs", color: "0e8a16" }
+# Topics, applied by hand on issues
 - { name: "area/networking", color: "0e8a16" }
 - { name: "area/observability", color: "0e8a16" }
-- { name: "area/secrets", color: "0e8a16" }
 - { name: "area/storage", color: "0e8a16" }
-- { name: "area/talos", color: "0e8a16" }
 # Renovate Types
 - { name: "renovate/container", color: "027fa0" }
 - { name: "renovate/github-action", color: "027fa0" }
