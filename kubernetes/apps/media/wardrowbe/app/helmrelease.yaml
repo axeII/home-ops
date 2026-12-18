@@ -61,7 +61,11 @@ spec:
               STORAGE_PATH: /data/uploads
               OIDC_ISSUER_URL: https://id.juno.moe
               DEBUG: "false"
-              AI_INTERNAL_ENABLED: "false"
+              AI_INTERNAL_ENABLED: "true"
+              AI_BASE_URL: https://api.eu.mistral.ai/v1
+              AI_VISION_MODEL: mistral-small-2603
+              AI_TEXT_MODEL: mistral-small-2603
+              AI_REASONING_EFFORT: "none"
               TRUSTED_PROXY_COUNT: "1"
               LOG_LEVEL: INFO
             envFrom: *envFrom
