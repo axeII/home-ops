@@ -60,6 +60,14 @@ spec:
               PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
               PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS: "false"
               PAPERLESS_SESSION_COOKIE_AGE: "86400"
+              PAPERLESS_AI_ENABLED: "true"
+              PAPERLESS_AI_LLM_BACKEND: openai-like
+              PAPERLESS_AI_LLM_ENDPOINT: https://api.eu.mistral.ai/v1
+              PAPERLESS_AI_LLM_MODEL: mistral-small-2603
+              PAPERLESS_AI_LLM_EXTRA_PARAMS: '{"reasoning_effort": "none"}'
+              PAPERLESS_AI_LLM_EMBEDDING_BACKEND: openai-like
+              PAPERLESS_AI_LLM_EMBEDDING_MODEL: mistral-embed
+              PAPERLESS_AI_LLM_ALLOW_INTERNAL_ENDPOINTS: "false"
               USERMAP_UID: 1000
               USERMAP_GID: 1000
             envFrom:
