@@ -77,6 +77,11 @@ spec:
               # No bank connection: transactions come in through file import only.
               SIMPLEFIN_ENABLED: "false"
               TESOURO_DIRETO_ENABLED: "false"
+              AGENTS_ENABLED: "true"
+              AGENTS_BUILTIN_MCP_URL: http://127.0.0.1:8765/mcp
+              AGENTS_DEFAULT_PROVIDER: openai_compatible
+              AGENTS_OPENAI_COMPAT_BASE_URL: https://api.eu.mistral.ai/v1
+              AGENTS_DEFAULT_MODEL: mistral-large-4-0
             envFrom: *envFrom
         containers:
           app:
@@ -180,6 +185,29 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 128Mi
+          mcp-server:
+            image: *backendImage
+            command: [uvicorn, mcp_server.main:app, --host, 0.0.0.0, --port, "8765"]
+            env: *backendEnv
+            envFrom: *envFrom
+            probes:
+              liveness: &mcpProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8765
+                  periodSeconds: 20
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *mcpProbe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -216,8 +244,13 @@ spec:
         existingClaim: *app
         advancedMounts:
           securo:
-            app: &attachments
+            app: &dataMounts
               - path: /app/data/attachments
                 subPath: attachments
-            worker: *attachments
-            beat: *attachments
+              - path: /app/data/agent_knowledge
+                subPath: agent_knowledge
+              - path: /app/data/embedding_models
+                subPath: embedding_models
+            worker: *dataMounts
+            beat: *dataMounts
+            mcp-server: *dataMounts
