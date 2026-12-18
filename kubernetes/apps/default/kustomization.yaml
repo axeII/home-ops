@@ -13,6 +13,7 @@ resources:
   - ./docmost/ks.yaml
   - ./home-assistant/ks.yaml
   - ./minecraft/ks.yaml
+  - ./norish/ks.yaml
   - ./paperless/ks.yaml
   - ./redlib/ks.yaml
   - ./securo/ks.yaml
