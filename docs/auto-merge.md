@@ -19,6 +19,11 @@ changes konflate's render.
 | **tools** | `mise.toml` only | 1 day | 1 day | manual |
 | **actions** | `.github/**` only | 2 days | 2 days | 2 days, `renovate/github-action` only |
 
+The Labeler marks the same areas on every PR as `area/kubernetes`, `area/vm`, `area/tools` and
+`area/github` (see `.github/labeler.yaml`), plus `area/talos` and `area/docs`. They are there for
+reading the PR list; the script does not use them. Running the Labeler workflow by hand relabels
+every open PR.
+
 Always manual, whatever the table says:
 
 - anything touching `talos/**` or the tuppr CRs (`talos-upgrade.yaml`, `kubernetes-upgrade.yaml`),
