@@ -66,7 +66,7 @@ My setup is a three [Talos Linux](https://www.talos.dev) control-plane nodes - a
 | **Storage** | [Rook-Ceph](https://rook.io) - distributed block storage · [csi-driver-nfs](https://github.com/kubernetes-csi/csi-driver-nfs) - NFS media shares · [VolSync](https://github.com/backube/volsync) + [Kopia](https://kopia.io) - PVC backup and replication |
 | **Secrets** | [SOPS](https://github.com/getsops/sops) + Age - encrypted secrets in Git · [external-secrets](https://github.com/external-secrets/external-secrets) + 1Password Connect · [cert-manager](https://cert-manager.io/) - Let's Encrypt TLS |
 | **GitOps** | [Flux CD](https://fluxcd.io) - GitOps operator · [Renovate](https://github.com/renovatebot/renovate) - automated updates · [Reloader](https://github.com/stakater/Reloader) - pod restart on config change · [KEDA](https://keda.sh/) - event-driven autoscaling |
-| **Observability** | [VictoriaMetrics](https://victoriametrics.com/) + [VictoriaLogs](https://victoriametrics.com/victorialogs/) - metrics and logs · [Grafana](https://grafana.com/) - dashboards · [Gatus](https://gatus.io/) - health checks · [Kromgo](https://github.com/kashalls/kromgo) - badges · [Chaski](https://github.com/axeII/chaski) - alert routing |
+| **Observability** | [Alloy](https://grafana.com/oss/alloy-opentelemetry-collector/) - ships metrics and logs to [Prometheus](https://prometheus.io) + [Loki](https://grafana.com/oss/loki/) · [Grafana](https://grafana.com/) - dashboards · [Gatus](https://gatus.io/) - health checks · [Kromgo](https://github.com/kashalls/kromgo) - badges |
 | **Utilities** | [Spegel](https://github.com/spegel-org/spegel) - P2P image mirroring · [Metrics Server](https://github.com/kubernetes-sigs/metrics-server) · [Intel GPU Plugin](https://github.com/intel/intel-device-plugins-for-kubernetes) - hardware transcoding · [Dragonfly](https://www.dragonflydb.io/) - Redis-compatible cache |
 
 ### 💾 Hardware
@@ -153,7 +153,7 @@ flowchart LR
 | [Home Assistant](https://www.home-assistant.io) | Home automation platform |
 | [Glance](https://github.com/glanceapp/glance) | Personal dashboard |
 | [Karakeep](https://github.com/karakeep-app/karakeep) | Bookmark manager |
-| [Paperless-ngx](https://docs.paperless-ngx.com) | Document management with OCR |
+| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | Document management with OCR |
 | [Docmost](https://docmost.com) | Collaborative wiki and notes |
 | [AFFiNE](https://affine.pro) | Knowledge base workspace |
 | [Atuin](https://atuin.sh) | Shell history sync server |
@@ -163,7 +163,7 @@ flowchart LR
 | App | Description |
 | --- | ----------- |
 | [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks) | Secure external ingress |
-| [Echo Server](https://github.com/mendhak/http-https-echo) | Ingress/connectivity testing |
+| [Echo Server](https://hub.docker.com/r/mendhak/http-https-echo) | Ingress/connectivity testing |
 | [Proxmox](https://www.proxmox.com) | Reverse proxy to hypervisor |
 | [TrueNAS](https://www.truenas.com) | Reverse proxy to storage |
 | [Minecraft](https://minecraft.net) | Game server |
