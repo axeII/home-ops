@@ -100,8 +100,6 @@ spec:
       mc-router.itzg.me/autoScaleLoadingMOTD: "Waking up - join again in a few minutes"
       # The 60s default is shorter than a cold start of this modded server
       mc-router.itzg.me/autoScaleWaitTimeout: "300s"
-    extraPodSpec:
-      priorityClassName: system-cluster-critical
     minecraftServer:
       eula: true
       # renovate: datasource=custom.minecraft-release
