@@ -68,6 +68,7 @@ spec:
               PAPERLESS_AI_LLM_EMBEDDING_BACKEND: openai-like
               PAPERLESS_AI_LLM_EMBEDDING_MODEL: mistral-embed
               PAPERLESS_AI_LLM_ALLOW_INTERNAL_ENDPOINTS: "false"
+              PAPERLESS_AI_LLM_OUTPUT_LANGUAGE: en-us
               USERMAP_UID: 1000
               USERMAP_GID: 1000
             envFrom:
