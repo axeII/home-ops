@@ -37,7 +37,7 @@ spec:
           memory: 64Mi
     cephImage:
       repository: quay.io/ceph/ceph
-      tag: v21.1.0
+      tag: v21.2.1
     operatorNamespace: rook-ceph
     # Route is managed by a separate HTTPRoute (dashboard-proxy) instead of the
     # Helm chart, because Cilium Gateway envoy can't EDS-proxy to hostNetwork pods.
@@ -77,6 +77,9 @@ spec:
           osd_deep_scrub_interval: "604800"
           # Reduce mon warnings threshold
           mon_data_avail_warn: "20"
+          # Umbrella doubled these; upstream keeps them below a 4 GiB osd_memory_target (ours is 2 GiB).
+          mon_target_pg_per_osd: "100"
+          mon_max_pg_per_osd: "250"
           # RocksDB compaction chatter; warnings and errors still log.
           debug_rocksdb: "1/5"
         mon:
