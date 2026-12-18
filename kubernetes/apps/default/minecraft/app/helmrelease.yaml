@@ -40,6 +40,21 @@ spec:
     podSecurityContext:
       fsGroup: 2000
       fsGroupChangePolicy: "OnRootMismatch"
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values: ["k8s-2"]
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: In
+                  values: ["k8s-1"]
     livenessProbe:
       command:
         - mc-health
@@ -85,8 +100,6 @@ spec:
       mc-router.itzg.me/autoScaleLoadingMOTD: "Waking up - join again in a few minutes"
       # The 60s default is shorter than a cold start of this modded server
       mc-router.itzg.me/autoScaleWaitTimeout: "300s"
-    extraPodSpec:
-      priorityClassName: system-cluster-critical
     minecraftServer:
       eula: true
       # renovate: datasource=custom.minecraft-release
