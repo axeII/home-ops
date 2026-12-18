@@ -8,9 +8,6 @@ on:
       - unlabeled
       - reopened
 
-permissions:
-  issues: write
-
 jobs:
   support:
     runs-on: ubuntu-26.04
