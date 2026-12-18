@@ -29,7 +29,7 @@ spec:
               # Fork of redlib-org/redlib. It only publishes `latest` and `sha-<commit>`
               # tags, so Renovate tracks the digest of `latest`.
               repository: ghcr.io/nachtalb/redlib
-              tag: latest@sha256:ae0a3f7a7a10401848a194257832efd69b4d8240a39e6b6501f869ff071b05fd
+              tag: latest@sha256:85d694d73cc34e08a769a5ba7287d3ec3595463e9c14cd78a9a7f10fc39b1f7d
             env:
               REDLIB_LISTEN_PORT: &port 8080
               REDLIB_ROBOTS_DISABLE_INDEXING: "on"
