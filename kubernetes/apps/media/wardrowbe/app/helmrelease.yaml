@@ -63,9 +63,10 @@ spec:
               DEBUG: "false"
               AI_INTERNAL_ENABLED: "true"
               AI_BASE_URL: https://api.eu.mistral.ai/v1
-              AI_VISION_MODEL: mistral-small-2603
+              AI_VISION_MODEL: ministral-14b-2512
               AI_TEXT_MODEL: mistral-small-2603
               AI_REASONING_EFFORT: "none"
+              BG_REMOVAL_MODEL: isnet-general-use
               TRUSTED_PROXY_COUNT: "1"
               LOG_LEVEL: INFO
             envFrom: *envFrom
@@ -137,7 +138,7 @@ spec:
                 cpu: 5m
                 memory: 1Gi
               limits:
-                memory: 2Gi
+                memory: 3Gi
             securityContext: *securityContext
       frontend:
         annotations:
@@ -297,6 +298,12 @@ spec:
             app: &numbaCache
               - path: /opt/numba_cache
             image-worker: *numbaCache
+      rembg-models:
+        type: emptyDir
+        advancedMounts:
+          backend:
+            image-worker:
+              - path: /opt/rembg/models
       next-cache:
         type: emptyDir
         advancedMounts:
