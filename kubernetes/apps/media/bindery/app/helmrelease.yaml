@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/vavallee/bindery
-              tag: 1.54.1@sha256:b3aeb2859de6d4b1cb47a56aaba0b92ccc5493c22e8a8765a6efa50cc14db48e
+              tag: v1.55.0@sha256:3ba46ddae8d66123539761104adc82763ddff70d3c1d934e5f107af287ce04ec
             env:
               TZ: Europe/Paris
               BINDERY_PORT: &port 8787
