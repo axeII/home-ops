@@ -103,7 +103,7 @@ spec:
     minecraftServer:
       eula: true
       # renovate: datasource=custom.minecraft-release
-      version: "26.3"
+      version: "26.4.1"
       type: FABRIC
       difficulty: normal
       whitelist: "Speeddrat,Anty0,phonyAustralian,TheHnatekmar,DemTriangles,MountHele\
