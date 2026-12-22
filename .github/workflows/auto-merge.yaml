@@ -37,7 +37,7 @@ jobs:
       # starts no workflows, so Flux's push hook would fire but the next
       # auto-merge run would not.
       - name: Generate Token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
         id: app-token
         with:
           app-id: ${{ secrets.BOT_APP_ID }}
