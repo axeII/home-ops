@@ -15,6 +15,13 @@ spec:
     - name: rook-ceph-cluster
       namespace: rook-ceph
   interval: 1h
+  patches:
+    - target:
+        kind: ReplicationSource
+      patch: |-
+        - op: replace
+          path: /spec/kopia/cacheCapacity
+          value: 2Gi
   path: ./kubernetes/apps/default/minecraft/app
   postBuild:
     substitute:
