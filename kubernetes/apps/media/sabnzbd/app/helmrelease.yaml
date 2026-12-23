@@ -37,6 +37,8 @@ spec:
                 sabnzbd.media.svc.cluster.local,
                 {{ .Release.Name }}.${SECRET_DOMAIN},
                 sab.${SECRET_DOMAIN}
+              SABNZBD__VERIFY_XFF_HEADER: "1"
+              SABNZBD__XFF_TRUSTED_HOSTS: 10.42.0.0/16
               TZ: Europe/Paris
             envFrom:
               - secretRef:
