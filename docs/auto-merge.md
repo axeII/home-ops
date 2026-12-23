@@ -9,7 +9,7 @@ fires this repo's hourly schedules just 1–4 times a day.
 ## Rules
 
 The script judges every open `bot-akira` PR from facts, not from labels other workflows set: the
-files it changes, Renovate's own `type/*` label, the age of the head commit, CI, and for cluster
+files it changes, the version bump in its diff, the age of the head commit, CI, and for cluster
 changes konflate's render.
 
 | Area | Changed files | Patch / digest | Minor | Major |
@@ -24,17 +24,31 @@ The Labeler marks the same areas on every PR as `area/kubernetes`, `area/vm`, `a
 reading the PR list; the script does not use them. Running the Labeler workflow by hand relabels
 every open PR.
 
+The update type is the larger of Renovate's `type/*` label and the version change in the diff.
+Renovate sets the label when it opens a PR and keeps it when it later pushes a bigger release into
+the same PR, so the label alone can call a minor a patch.
+
+Core components (a title or branch matching `cilium|flux|dragonfly`) merge patches and digests like
+any other app. Their minors are manual. This is not checked for tools, so the flux2 CLI merges like
+any other tool.
+
 Always manual, whatever the table says:
 
 - anything touching `talos/**` or the tuppr CRs (`talos-upgrade.yaml`, `kubernetes-upgrade.yaml`),
-- a title or branch matching `ceph|cilium|flux|dragonfly|talos` (not checked for tools, so the
-  flux2 CLI merges like any other tool),
+- anything matching `ceph|rook|talos` in its title, branch or files, even a patch. Most apps keep
+  their data on Ceph, so a stuck Ceph upgrade stops them all at once. The patch from v20.2.2 to
+  v20.2.4 did get stuck, with the OSDs unable to follow the mons,
+- a new Minecraft version (`minecraft-release`, `minecraft-snapshot`), which has to wait for its
+  mods. The `itzg/minecraft-server` image is a normal app,
+- the Dragonfly operator, because its CRD in `kubernetes/apps/database/dragonfly/app/crd.yaml` has to
+  be copied by hand for each version. The Dragonfly server is a core component like the others,
 - a tools PR that moves `talosctl` or `kubectl`, which travel with the cluster in the talos and
   kubernetes Renovate groups,
 - a cluster PR that konflate does not call **routine** (its diff changes more than image tags and
-  chart versions), or that has a caution or a render failure,
+  chart versions), or that has a caution or a render failure. See the exception for patches under
+  [Merge conditions](#merge-conditions),
 - a PR whose CI failed,
-- a PR that mixes areas, or has no `type/*` label.
+- a PR that mixes areas, has no `type/*` label, or shows no version change in its diff.
 
 The script puts `needs-review` on exactly these PRs and takes it off once they qualify again, so a
 `needs-review` added by hand does not stop a merge. To stop one, label the PR `hold` or
@@ -53,6 +67,12 @@ pushes into an old PR waits its own time. A Renovate rebase also restarts the cl
 - **Konflate:** the summary at `konflate.juno.moe/api/prs/<n>/summary` must be rendered from the
   PR's head commit. Konflate re-renders a PR within 30 minutes of a push, so a fresh push waits a
   run or two. When konflate cannot be reached, cluster PRs wait.
+- **Konflate exception for patches and digests:** konflate raises `privileged` and `replicas-zero`
+  for what a workload already is, so every Cilium bump and every bump of a sleeping game server has
+  one. It also calls a Flux distribution bump structural, because the generated ConfigMap gets a new
+  name. A patch or digest with nothing else against it still merges when every changed line in
+  konflate's full diff moves an image, chart or version by a patch or digest. A changed image
+  repository, an added or removed resource, or anything the script does not recognise stops it.
 - **Daily minor limit:** at most 3 cluster and vm minors merge per day (Europe/Paris), counting
   ones merged by hand. Spreading them over the week keeps each day's changes few enough to tell
   which one broke something. Renovate opens about 11 a week, so the limit keeps up. Patches,

@@ -107,11 +107,12 @@ flowchart LR
 | VM docker compose (`vm/**`) | 2 days | 3 days, max 3 a day | Manual |
 | Workstation and CI tools (`mise.toml` only) | 1 day | 1 day | Manual |
 | GitHub Actions (`.github/**` only) | 2 days | 2 days | 2 days (action pins only) |
-| Talos, Rook-Ceph, Cilium, Flux, Dragonfly | Manual | Manual | Manual |
+| Cilium, Flux, Dragonfly | 2 days | Manual | Manual |
+| Talos, Rook-Ceph, Minecraft version | Manual | Manual | Manual |
 
 - **Quiet window**: all of Sunday (Talos upgrade window) and 23:00–02:00 Europe/Paris (backups).
 - **One at a time**: each run merges one PR after `main` has been still for 10 minutes, so Flux reconciles each change on its own.
-- **Konflate** renders the full cluster diff for each PR. A cluster PR merges only when konflate says the diff changes nothing but image tags and chart versions.
+- **Konflate** renders the full cluster diff for each PR. A cluster PR merges only when the diff changes nothing but image tags and chart versions.
 - Anything left for a human gets the `needs-review` label. Full rules: [docs/auto-merge.md](docs/auto-merge.md).
 
 ## 📂 Repo layout
