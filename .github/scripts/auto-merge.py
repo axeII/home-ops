@@ -2,8 +2,8 @@
 """Merge one Renovate pull request that passes the policy in docs/auto-merge.md.
 
 Every open bot PR is judged from facts, never from labels other workflows set:
-the files it changes, Renovate's type/* label, the age of its head commit, its
-CI, and for cluster changes konflate's render. The oldest PR that passes is
+the files it changes, the version bump in its diff, the age of its head commit,
+its CI, and for cluster changes konflate's render. The oldest PR that passes is
 merged and the run ends. The merge pushes to main, which starts the next run,
 so the queue drains one PR at a time with a pause for Flux in between.
 
@@ -15,6 +15,8 @@ Needs: gh, authenticated with a token that can read Actions runs.
 """
 
 import argparse
+import html
+import http.client
 import json
 import os
 import re
@@ -45,9 +47,19 @@ MIN_AGE_DAYS = {
 # most, Oct-Dec 2026), so 3 a day keeps up and still drains a backlog.
 LIMITED_AREAS = {"cluster", "vm"}
 MINORS_PER_DAY = 3
-# Always manual, matched against title and branch. Not applied to tools: the
-# flux2 CLI moves no cluster component.
-CRITICAL = re.compile(r"ceph|cilium|flux|dragonfly|talos", re.IGNORECASE)
+# Update types from smallest to largest.
+UPDATES = ("digest", "patch", "minor", "major")
+# Always manual, even a patch, matched against title, branch and files. Most
+# apps keep their data on Ceph, so a stuck Ceph upgrade stops them all at once.
+# A new Minecraft version has to wait for its mods, and the Dragonfly operator
+# for its CRD, which is copied by hand. Not applied to tools.
+ALWAYS_MANUAL = re.compile(
+    r"ceph|rook|talos|minecraft-(release|snapshot)|dragonfly-operator|database/dragonfly/app/", re.IGNORECASE
+)
+# Core components: a patch merges like any other, anything bigger is manual.
+# Matched against title and branch. Not applied to tools: the flux2 CLI moves
+# no cluster component.
+CORE = re.compile(r"cilium|flux|dragonfly", re.IGNORECASE)
 # Talos and Kubernetes upgrades, driven by these tuppr CRs and talos/topf.yaml.
 UPGRADE_FILES = {
     "kubernetes/apps/system-upgrade/app/talos-upgrade.yaml",
@@ -56,6 +68,23 @@ UPGRADE_FILES = {
 # Talos and Kubernetes clients move with the cluster, in the talos and
 # kubernetes Renovate groups.
 CLUSTER_CLIENTS = re.compile(r"^[-+](talosctl|kubectl) *=", re.MULTILINE)
+# Konflate raises these for what a workload already is, not for what the PR
+# changes: every Cilium bump is "privileged", every bump of a sleeping game
+# server is "replicas-zero". A patch may carry them when only versions change.
+STANDING_CAUTIONS = {"privileged", "replicas-zero"}
+# A rendered line that holds nothing but an image or a version.
+VERSION_LINE = re.compile(
+    r"(?:- )?(image|tag|digest|version|semver|helm\.sh/chart|app\.kubernetes\.io/version): (\S+)"
+)
+# Where the version starts in a value that also holds a name.
+VERSION_SUFFIX = {
+    "image": re.compile(r"(:[^:/@]+)?(@sha256:[0-9a-f]+)?$"),
+    "helm.sh/chart": re.compile(r"-v?\d+\.\d+\S*$"),
+}
+# The content hash kustomize appends to a generated ConfigMap's name.
+NAME_HASH = re.compile(r"-[a-z0-9]{10}$")
+VERSION = re.compile(r"(?<![\w.+-])v?(\d+(?:\.\d+)*)")
+DIGEST = re.compile(r"(?:sha256:)?\b[0-9a-f]{7,64}\b")
 HOLD_LABELS = {"hold", "do not merge"}
 REVIEW_LABEL = "needs-review"
 # Main must sit still this long before a merge, so Flux reconciles one change
@@ -103,20 +132,77 @@ minors_today: int | None = None
 def minors_merged_today(now: datetime) -> int:
     """Cluster and vm minors merged since midnight in Paris, by anyone.
 
-    Judged by changed files like everything else, so tools and actions minors
-    never count. Read once per run; the 10-minute settle before each run gives
-    GitHub's search index time to list the previous merge.
+    Judged by changed files and diff like everything else, so tools and actions
+    minors never count. Read once per run; the 10-minute settle before each run
+    gives GitHub's search index time to list the previous merge.
     """
     global minors_today
     if minors_today is None:
         midnight = now.astimezone(TZ).replace(hour=0, minute=0, second=0, microsecond=0)
         merged = gh_json(
             "pr", "list", "--repo", REPO, "--app", BOT, "--state", "merged",
-            "--search", f"merged:>={midnight.isoformat()} label:type/minor",
-            "--limit", "100", "--json", "files",
+            "--search", f"merged:>={midnight.isoformat()}",
+            "--limit", "100", "--json", "number,labels,files",
         )
-        minors_today = sum(area_of([f["path"] for f in pr["files"]])[0] in LIMITED_AREAS for pr in merged)
+        minors_today = sum(
+            area_of([f["path"] for f in pr["files"]])[0] in LIMITED_AREAS
+            and (
+                any(label["name"] == "type/minor" for label in pr["labels"])
+                or update_type(pr["labels"], pr_diff(pr["number"])) == "minor"
+            )
+            for pr in merged
+        )
     return minors_today
+
+
+def pr_diff(number: int) -> str:
+    return gh("pr", "diff", str(number), "--repo", REPO)
+
+
+def bump_between(before: str, after: str) -> str | None:
+    """The update type that turns one line into the other, None if no version moved."""
+    versions = zip(*(VERSION.findall(DIGEST.sub("", text)) for text in (before, after)))
+    changed = next(((a.split("."), b.split(".")) for a, b in versions if a != b), None)
+    if changed:
+        a, b = changed
+        return "major" if a[0] != b[0] else "minor" if a[1:2] != b[1:2] else "patch"
+    if before != after and DIGEST.search(before) and DIGEST.search(after):
+        return "digest"
+    return None
+
+
+def version_bump(diff: str) -> str | None:
+    """The largest version change between the old and new lines of a git diff."""
+    found: list[str] = []
+    old: list[str] = []
+    new: list[str] = []
+    for line in [*diff.splitlines(), ""]:
+        if line.startswith(("---", "+++")):
+            continue
+        if line.startswith("+"):
+            new.append(line[1:])
+            continue
+        if line.startswith("-") and not new:
+            old.append(line[1:])
+            continue
+        # End of one changed block: compare its old and new lines in order.
+        found += [b for b in map(bump_between, old, new) if b]
+        old, new = ([line[1:]] if line.startswith("-") else []), []
+    return max(found, key=UPDATES.index, default=None)
+
+
+def update_type(labels: list[dict], diff: str) -> str | None:
+    """The larger of Renovate's type/* label and the bump the diff shows.
+
+    Renovate sets the label when it opens the PR and leaves it when it later
+    pushes a bigger release into it, so the label alone can call a minor a patch.
+    """
+    names = {label["name"] for label in labels}
+    label = max((u for u in UPDATES if f"type/{u}" in names), key=UPDATES.index, default=None)
+    bump = version_bump(diff)
+    if label is None or bump is None:
+        return None
+    return max(label, bump, key=UPDATES.index)
 
 
 def area_of(files: list[str]) -> tuple[str | None, str]:
@@ -140,38 +226,116 @@ def area_of(files: list[str]) -> tuple[str | None, str]:
     return None, "changes files outside one auto-merge area"
 
 
+def same_but_for_version(before: str, after: str) -> bool:
+    """Whether two rendered lines differ only by a patch or digest bump."""
+    if before == after:
+        return True
+    old, new = VERSION_LINE.fullmatch(before), VERSION_LINE.fullmatch(after)
+    if not old or not new or old[1] != new[1]:
+        return False
+    a, b = old[2], new[2]
+    if suffix := VERSION_SUFFIX.get(old[1]):
+        name = suffix.sub("", a)
+        if name != suffix.sub("", b):
+            return False  # another image repository or chart
+        a, b = a[len(name):].lstrip(":-"), b[len(name):].lstrip(":-")
+    return bump_between(a, b) in ("digest", "patch")
+
+
+def only_versions_change(diff: dict) -> bool:
+    """Whether every changed line of konflate's render is a patch or digest bump.
+
+    Konflate's own routine flag also refuses two harmless shapes: a workload
+    with a standing caution, and a generated ConfigMap that gets a new name
+    hash because the version inside it moved (Flux's distribution version).
+    Anything this function does not recognise counts as a structural change.
+    """
+    resources = diff.get("resources") or []
+    if not resources or diff.get("truncated"):
+        return False
+
+    def lines(resource: dict, kind: str) -> list[str]:
+        rows = (r.get("html", "") for r in resource.get("unified") or [] if r.get("kind") == kind)
+        text = (html.unescape(re.sub(r"<[^>]+>", "", row)).strip() for row in rows)
+        return [line for line in text if line]
+
+    # Pair each removed ConfigMap with the added one that replaces it.
+    by_status: dict[str, dict[str, dict]] = {"added": {}, "removed": {}}
+    pairs: list[tuple[dict, dict]] = []
+    for resource in resources:
+        if resource["status"] == "changed":
+            pairs.append((resource, resource))
+            continue
+        side = by_status.get(resource["status"])
+        name = NAME_HASH.sub("", resource["name"])
+        if side is None or resource["kind"] != "ConfigMap" or name == resource["name"] or name in side:
+            return False
+        side[name] = resource
+    if by_status["added"].keys() != by_status["removed"].keys():
+        return False
+    renamed: dict[str, str] = {}
+    for name, old in by_status["removed"].items():
+        new = by_status["added"][name]
+        renamed[old["name"].split("/")[-1]] = new["name"].split("/")[-1]
+        pairs.append((old, new))
+
+    for old, new in pairs:
+        before, after = lines(old, "del"), lines(new, "add")
+        if not before or len(before) != len(after):
+            return False
+        for a, b in zip(before, after):
+            moved = a.startswith("name: ") and renamed.get(a[6:]) == b.removeprefix("name: ")
+            if not moved and not same_but_for_version(a, b):
+                return False
+    return True
+
+
 konflate_down = ""
 
 
-def konflate(number: int, head: str) -> tuple[str, str]:
-    """Konflate must have rendered this head and found only version bumps."""
+def konflate_get(number: int, view: str) -> tuple[dict, str]:
+    """Return konflate's answer, or an empty dict and why there is none."""
     global konflate_down
     if konflate_down:
-        return "wait", konflate_down
+        return {}, konflate_down
     request = urllib.request.Request(
-        f"{KONFLATE}/api/prs/{number}/summary",
+        f"{KONFLATE}/api/prs/{number}/{view}",
         headers={"Accept": "application/json", "User-Agent": "home-ops-auto-merge"},
     )
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
-            body = json.load(response)
+            return json.load(response), ""
     except urllib.error.HTTPError as error:
-        return "wait", f"konflate has no render ({error.code})"
-    except (OSError, ValueError) as error:
+        return {}, f"konflate has no render ({error.code})"
+    except (OSError, ValueError, http.client.HTTPException) as error:
         # One timeout is enough: skip konflate for the rest of the run.
         konflate_down = f"konflate unavailable ({error})"
-        return "wait", konflate_down
+        return {}, konflate_down
+
+
+def konflate(number: int, head: str, update: str) -> tuple[str, str]:
+    """Konflate must have rendered this head and found only version bumps."""
+    body, problem = konflate_get(number, "summary")
+    if problem:
+        return "wait", problem
     diff = body.get("diff") or {}
     if body.get("status") != "ready" or diff.get("headSha") != head:
         return "wait", "konflate has not rendered the head commit yet"
     if diff.get("failures"):
         return "manual", f"konflate: {len(diff['failures'])} render failures"
-    cautions = [w.get("rule", "?") for w in diff.get("warnings") or [] if w.get("level") == "caution"]
+    if diff.get("routine") is True:
+        return "merge", ""
+    cautions = [w.get("rule", "?") for w in diff.get("warnings") or []]
+    if update in ("digest", "patch") and set(cautions) <= STANDING_CAUTIONS:
+        full, problem = konflate_get(number, "diff")
+        if problem:
+            return "wait", problem
+        full = full.get("diff") or {}
+        if full.get("headSha") == head and only_versions_change(full):
+            return "merge", ""
     if cautions:
         return "manual", "konflate caution: " + ", ".join(cautions)
-    if diff.get("routine") is not True:
-        return "manual", "konflate: changes more than image and chart versions"
-    return "merge", ""
+    return "manual", "konflate: changes more than image and chart versions"
 
 
 def ci(number: int, view: dict) -> tuple[str, str] | None:
@@ -244,11 +408,12 @@ def judge(pr: dict, now: datetime) -> tuple[Verdict, dict | None]:
     if pr["isDraft"]:
         return Verdict("hold", "draft"), None
 
-    update = next((t for t in ("major", "minor", "patch", "digest") if f"type/{t}" in labels), None)
     view = gh_json(
         "pr", "view", str(pr["number"]), "--repo", REPO, "--json",
         "files,changedFiles,commits,headRefOid,mergeStateStatus,statusCheckRollup",
     )
+    diff = pr_diff(pr["number"])
+    update = update_type(pr["labels"], diff)
     files = sorted(f["path"] for f in view["files"])
     area, why = area_of(files)
     # gh lists at most 100 files; a cut-off list could hide a talos/ path.
@@ -264,9 +429,12 @@ def judge(pr: dict, now: datetime) -> tuple[Verdict, dict | None]:
     if area is None:
         return verdict("manual", why)
     if update is None:
-        return verdict("manual", "no type/* label from Renovate")
-    if area != "tools" and CRITICAL.search(f"{pr['title']} {pr['headRefName']}"):
-        return verdict("manual", "critical infrastructure")
+        return verdict("manual", "no type/* label, or no version change in the diff")
+    name = f"{pr['title']} {pr['headRefName']}"
+    if area != "tools" and (match := ALWAYS_MANUAL.search(" ".join([name, *files]))):
+        return verdict("manual", f"{match.group().lower()} is always manual")
+    if area != "tools" and update not in ("digest", "patch") and CORE.search(name):
+        return verdict("manual", f"{update} update of a core component")
     min_days = MIN_AGE_DAYS[area].get(update)
     if min_days is None:
         return verdict("manual", f"{update} update")
@@ -274,10 +442,10 @@ def judge(pr: dict, now: datetime) -> tuple[Verdict, dict | None]:
     # a workflow) runs with the repo's secrets, so only action bumps qualify.
     if area == "actions" and update == "major" and "renovate/github-action" not in labels:
         return verdict("manual", "major update outside a uses: pin")
-    if area == "tools" and CLUSTER_CLIENTS.search(gh("pr", "diff", str(pr["number"]), "--repo", REPO)):
+    if area == "tools" and CLUSTER_CLIENTS.search(diff):
         return verdict("manual", "moves talosctl or kubectl")
     if area == "cluster":
-        outcome, reason = konflate(pr["number"], view["headRefOid"])
+        outcome, reason = konflate(pr["number"], view["headRefOid"], update)
         if outcome != "merge":
             return verdict(outcome, reason)  # a wait here leaves the label alone
 
