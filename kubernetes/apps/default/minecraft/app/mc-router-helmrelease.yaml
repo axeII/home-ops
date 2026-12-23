@@ -9,6 +9,11 @@ spec:
     kind: OCIRepository
     name: mc-router
   interval: 1h
+  # Helm 4.3.3 rejects the chart's external schema $ref: itzg/minecraft-server-charts#300
+  install:
+    disableSchemaValidation: true
+  upgrade:
+    disableSchemaValidation: true
   # Flux reverts manual edits here, including a scale to 0. To take Minecraft
   # offline, disable the port-forward on the router or set replicaCount: 0.
   driftDetection:
