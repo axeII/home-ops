@@ -16,7 +16,7 @@ spec:
   values:
     image:
       repository: itzg/mc-router
-      tag: 1.57.4
+      tag: 1.58.1
       pullPolicy: IfNotPresent
     minecraftRouter:
       autoScale:
