@@ -81,9 +81,11 @@ pushes into an old PR waits its own time. A Renovate rebase also restarts the cl
   recovery), or 23:00–02:00 Europe/Paris on any night, while backups run. Checked at the start of
   the run and again just before the merge. Renovate's branch automerge of Grafana dashboards
   (`.renovate/grafanaDashboards.json5`) keeps the same hours.
-- **Backups:** VolSync daily at 23:00 UTC, Kopia maintenance at 23:30 UTC, `pgbackup` Thursday
-  23:00 Europe/Paris. VolSync and Kopia only take UTC, which puts them at 00:00–01:30 Paris in both
-  winter and summer, so on Sundays they finish before the upgrade starts at 02:00.
+- **Backups:** VolSync daily at 23:00 UTC, Kopia maintenance Monday to Saturday at 01:30 UTC,
+  `pgbackup` Thursday 23:00 Europe/Paris. VolSync and Kopia only take UTC. VolSync therefore runs at
+  00:00 Paris in winter and 01:00 in summer, so on Sundays it finishes before the upgrade starts at
+  02:00. Kopia maintenance runs at 02:30 or 03:30 Paris, inside that upgrade window, so it skips
+  Sunday. On the other days it runs after the quiet window ends.
 - The merge passes `--match-head-commit`, so if Renovate pushes after the check, GitHub refuses the
   merge instead of merging an unchecked commit. A refused merge fails the run, but the run first
   tries the next eligible PR, so one stuck PR does not hold up the queue.
