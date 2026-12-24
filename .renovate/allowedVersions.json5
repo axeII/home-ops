@@ -22,5 +22,14 @@
       matchPackageNames: ["/konflate/"],
       allowedVersions: "<0.7.0",
     },
+    {
+      description: "Hold Kubernetes below 1.38 until the cluster runs 1.37 (#4244), upgrades go one minor at a time",
+      matchPackageNames: [
+        "/siderolabs\\/kubelet/",
+        "/kubectl/",
+        "/kubernetes\\/kubernetes/",
+      ],
+      allowedVersions: "<1.38.0",
+    },
   ],
 }
