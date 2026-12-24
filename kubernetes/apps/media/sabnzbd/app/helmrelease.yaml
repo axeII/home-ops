@@ -38,7 +38,7 @@ spec:
                 {{ .Release.Name }}.${SECRET_DOMAIN},
                 sab.${SECRET_DOMAIN}
               SABNZBD__VERIFY_XFF_HEADER: "1"
-              SABNZBD__XFF_TRUSTED_HOSTS: 10.42.0.0/16
+              SABNZBD__XFF_TRUSTED_HOSTS: 10.42.0.0/16,192.168.69.110/32,192.168.69.111/32,192.168.69.112/32
               TZ: Europe/Paris
             envFrom:
               - secretRef:
