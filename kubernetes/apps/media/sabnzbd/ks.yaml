@@ -28,6 +28,7 @@ spec:
     substitute:
       APP: *app
       VOLSYNC_CAPACITY: "2Gi"
+      VOLSYNC_EUNOMIA_MINUTE: "39"
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
