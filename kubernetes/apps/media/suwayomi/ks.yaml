@@ -25,6 +25,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      VOLSYNC_EUNOMIA_MINUTE: "48"
   prune: true
   retryInterval: 2m
   sourceRef:
