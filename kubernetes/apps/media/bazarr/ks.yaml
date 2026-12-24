@@ -12,6 +12,7 @@ spec:
       app.kubernetes.io/name: *app
   components:
     - ../../../../components/volsync
+    - ../../../../components/volsync-eunomia
     - ../../../../components/keda/nfs-scaler
   dependsOn:
     - name: rook-ceph-cluster

@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/volsync.backube/kopiamaintenance_v1alpha1.json
+apiVersion: volsync.backube/v1alpha1
+kind: KopiaMaintenance
+metadata:
+  name: eunomia
+  namespace: volsync
+spec:
+  enabled: true
+  trigger:
+    schedule: 0 6 * * 6
+  repository:
+    repository: volsync-maintenance-eunomia-secret
+  moverVolumes:
+    - mountPath: ssh
+      volumeSource:
+        secret:
+          secretName: volsync-maintenance-eunomia-secret
+          defaultMode: 288
+          items:
+            - key: ssh-key
+              path: id_ed25519
