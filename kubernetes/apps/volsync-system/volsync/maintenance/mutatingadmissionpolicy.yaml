@@ -30,6 +30,10 @@ spec:
         object.metadata.name.startsWith("kopia-maint-") ||
         object.metadata.name.startsWith("volsync-dst-") ||
         object.metadata.name.startsWith("volsync-src-")
+    # Off-site jobs use SFTP and must still start when the NAS is down.
+    - name: not-an-eunomia-job
+      expression: >
+        !object.metadata.name.contains("eunomia")
     - name: repository-volume-does-not-exist
       expression: >
         !has(object.spec.template.spec.volumes) ||
