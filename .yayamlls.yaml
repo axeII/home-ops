@@ -12,7 +12,7 @@ schemas:
     # SchemaStore catalog matching on filename alone — it was resolving
     # token.sops.yaml to an unrelated 1Password schema and failing to load it.
     - "**/*.sops.yaml"
-    # Flux postBuild substitutions sit in typed fields in these four:
+    # Flux postBuild substitutions sit in typed fields in these:
     # `${VOLSYNC_PUID:=1000}` in an integer `runAsUser`, `${VOLSYNC_CAPACITY:=5Gi}`
     # in a quantity, `${APP}-volsync-secret` in a DNS-pattern field. A correct
     # schema rejects all of those pre-substitution, so the *source* is exempt and
@@ -22,6 +22,8 @@ schemas:
     - "**/volsync/pvc.yaml"
     - "**/volsync/replicationdestination.yaml"
     - "**/volsync/replicationsource.yaml"
+    - "**/volsync-eunomia/externalsecret.yaml"
+    - "**/volsync-eunomia/replicationsource.yaml"
     # Same reason: `${SECRET_DOMAIN}` in DNSEndpoint `dnsName`. The upstream
     # schema gained a hostname `pattern` there in Oct 2026, which the
     # unsubstituted source can never match.

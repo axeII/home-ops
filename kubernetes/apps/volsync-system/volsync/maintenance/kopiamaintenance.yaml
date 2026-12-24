@@ -11,6 +11,6 @@ metadata:
 spec:
   enabled: true
   trigger:
-    schedule: 30 23 * * *
+    schedule: 30 1 * * 1-6
   repository:
     repository: volsync-maintenance-secret

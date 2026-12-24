@@ -198,3 +198,100 @@ spec:
                   type: gt
                   params:
                     - 0.85
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanaalertrulegroup_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: backups
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: alerts
+  interval: 10m
+  rules:
+    - uid: backup-overdue
+      title: BackupOverdue
+      condition: B
+      for: 10m
+      noDataState: NoData
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: '{{ $labels.namespace }}/{{ $labels.name }} backup is {{ humanizeDuration $values.A.Value }} overdue'
+        description: Fires when a VolSync backup has not succeeded 3 hours after it was due, or 3 hours after it was added. Names ending in -eunomia are the weekly off-site copy.
+      data:
+        - refId: A
+          datasourceUid: PBFA97CFB590B2093
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: >-
+              time() - (
+                max by (namespace, name) (volsync_replicationsource_next_sync_timestamp_seconds)
+                or
+                max by (namespace, name) (volsync_replicationsource_last_sync_timestamp_seconds)
+                or
+                max by (namespace, name) (volsync_replicationsource_created_timestamp_seconds)
+              )
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 10800
+    - uid: backup-job-overdue
+      title: BackupJobOverdue
+      condition: B
+      for: 10m
+      noDataState: NoData
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: '{{ $labels.namespace }}/{{ $labels.cronjob }} is {{ humanizeDuration $values.A.Value }} overdue'
+        description: Fires when a Kopia cleanup or the Postgres backup has not succeeded within its normal gap plus 3 hours. The gap is 2 days for the NAS cleanup, which skips Sunday, and 7 days for the weekly jobs.
+      data:
+        - refId: A
+          datasourceUid: PBFA97CFB590B2093
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: >-
+              time() - 2 * 86400 - max by (namespace, cronjob) (
+                kube_cronjob_status_last_successful_time{cronjob=~"kopia-maint-daily-.+"}
+                or
+                kube_cronjob_created{cronjob=~"kopia-maint-daily-.+"}
+              )
+              or
+              time() - 7 * 86400 - max by (namespace, cronjob) (
+                kube_cronjob_status_last_successful_time{cronjob=~"kopia-maint-eunomia-.+|postgres-backup"}
+                or
+                kube_cronjob_created{cronjob=~"kopia-maint-eunomia-.+|postgres-backup"}
+              )
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 10800

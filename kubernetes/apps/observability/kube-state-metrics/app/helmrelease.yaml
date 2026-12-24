@@ -36,6 +36,13 @@ spec:
           verbs:
             - list
             - watch
+        - apiGroups:
+            - volsync.backube
+          resources:
+            - replicationsources
+          verbs:
+            - list
+            - watch
     customResourceState:
       enabled: true
       config:
@@ -377,3 +384,40 @@ spec:
                     webhook_path:
                       - status
                       - webhookPath
+            - groupVersionKind:
+                group: volsync.backube
+                version: v1alpha1
+                kind: ReplicationSource
+              metricNamePrefix: volsync_replicationsource
+              labelsFromPath:
+                name:
+                  - metadata
+                  - name
+                namespace:
+                  - metadata
+                  - namespace
+              metrics:
+                - name: created_timestamp_seconds
+                  help: When the ReplicationSource was created.
+                  each:
+                    type: Gauge
+                    gauge:
+                      path:
+                        - metadata
+                        - creationTimestamp
+                - name: last_sync_timestamp_seconds
+                  help: When the last successful backup finished.
+                  each:
+                    type: Gauge
+                    gauge:
+                      path:
+                        - status
+                        - lastSyncTime
+                - name: next_sync_timestamp_seconds
+                  help: When the next backup is due. Stays in the past until that backup succeeds.
+                  each:
+                    type: Gauge
+                    gauge:
+                      path:
+                        - status
+                        - nextSyncTime
