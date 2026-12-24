@@ -35,6 +35,7 @@ UPGRADE_DIR = APPS_DIR / "system-upgrade" / "app"
 TALOS_KUBERNETES_SUPPORT = {
     (1, 13): ((1, 31), (1, 36)),
     (1, 14): ((1, 32), (1, 37)),
+    (1, 15): ((1, 33), (1, 38)),
 }
 
 errors: list[str] = []
