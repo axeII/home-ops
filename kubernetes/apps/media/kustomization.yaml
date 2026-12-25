@@ -20,4 +20,5 @@ resources:
   - ./suwayomi/ks.yaml
   - ./bazarr/ks.yaml
   - ./bindery/ks.yaml
+  - ./slskd/ks.yaml
   - ./wardrowbe/ks.yaml

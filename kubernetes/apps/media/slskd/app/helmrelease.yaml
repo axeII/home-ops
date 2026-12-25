@@ -1,0 +1,166 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app slskd
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      slskd:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          media-dirs:
+            image: &image
+              repository: ghcr.io/slskd/slskd
+              tag: 0.25.1@sha256:ab9ed50e028b524cefdb7c1dd8ebca368a076e18441ee8ac2326473eb850b4c3
+            command:
+              - mkdir
+              - -p
+              - /export/slskd/complete
+              - /export/slskd/incomplete
+              - /export/slskd/share
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
+            env:
+              TZ: Europe/Paris
+              SLSKD_CONFIG: /config/slskd.yml
+              SLSKD_HTTP_PORT: &port 5030
+              DOTNET_GCHeapHardLimit: "0x30000000"
+            envFrom:
+              - secretRef:
+                  name: slskd-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 25m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+            securityContext: *securityContext
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups:
+          - 65536
+    route:
+      app:
+        annotations:
+          glance/show: "true"
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/slskd.png
+          gatus.home-operations.com/endpoint: |
+            path: /health
+        hostnames:
+          - "{{ .Release.Name }}.juno.moe"
+        parentRefs:
+          - name: internal
+            namespace: kube-system
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      config:
+        existingClaim: *app
+        advancedMounts:
+          slskd:
+            app:
+              - path: /app
+      config-file:
+        type: configMap
+        name: slskd-configmap
+        advancedMounts:
+          slskd:
+            app:
+              - path: /config/slskd.yml
+                subPath: slskd.yml
+                readOnly: true
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          slskd:
+            app:
+              - path: /tmp
+                subPath: tmp
+              - path: /.net
+                subPath: dotnet
+      media:
+        type: nfs
+        server: nas.internal
+        path: /mnt/storage0/media
+        advancedMounts:
+          slskd:
+            media-dirs:
+              - path: /export
+            app:
+              - path: /media/slskd
+                subPath: slskd
+              - path: /media/slskd/share
+                subPath: slskd/share
+                readOnly: true
+    service:
+      app:
+        ports:
+          http:
+            port: *port

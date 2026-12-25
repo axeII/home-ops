@@ -1,0 +1,64 @@
+---
+remote_configuration: false
+remote_file_management: false
+directories:
+  incomplete: /media/slskd/incomplete
+  downloads: /media/slskd/complete
+shares:
+  directories:
+    - /media/slskd/share
+  cache:
+    retention: 1440
+transfers:
+  upload:
+    slots: 3
+    speed_limit: 600
+  groups:
+    default:
+      upload:
+        priority: 500
+        strategy: roundrobin
+        slots: 3
+        limits:
+          queued:
+            files: 50
+            megabytes: 1500
+          daily:
+            files: 100
+            megabytes: 3000
+            failures: 50
+          weekly:
+            files: 300
+            megabytes: 10000
+            failures: 150
+    leechers:
+      thresholds:
+        files: 1
+        directories: 1
+      upload:
+        priority: 999
+        strategy: roundrobin
+        slots: 1
+        speed_limit: 100
+        limits:
+          queued:
+            files: 5
+            megabytes: 100
+          daily:
+            files: 10
+            megabytes: 200
+            failures: 5
+          weekly:
+            files: 30
+            megabytes: 600
+            failures: 15
+web:
+  port: 5030
+  https:
+    disabled: true
+retention:
+  search: 10080
+soulseek:
+  listen_port: 50300
+  distributed_network:
+    disable_children: true
