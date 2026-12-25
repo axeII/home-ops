@@ -42,7 +42,6 @@ document:
 pages:
   - name: Startpage
     width: slim
-    hide-desktop-navigation: true
     center-vertically: true
     columns:
       - size: full
@@ -57,7 +56,7 @@ pages:
             cache: 1s
             parameters:
               show-if: |
-                namespace != "kube-system" and annotations["glance/show"] == "true"
+                namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] not in ["downloads", "infrastructure"]
 
           - type: bookmarks
             groups:
@@ -65,8 +64,6 @@ pages:
                 color: 210 60 66
                 same-tab: true
                 links:
-                  - title: News page
-                    url: /news
                   - title: Home-Ops Repo
                     url: https://github.com/axeII/home-ops
                   - title: Unifi
@@ -144,6 +141,47 @@ pages:
                     url: https://axeii.github.io/gaming-calendar/
                   - title: Cachyos tuning
                     url: https://axeii.github.io/cachyos-labs/
+  - name: Services
+    width: slim
+    center-vertically: true
+    columns:
+      - size: full
+        widgets:
+          - type: extension
+            title: Personal
+            url: http://glance-k8s-extension:8080/extension/apps
+            allow-potentially-dangerous-html: true
+            cache: 1s
+            parameters:
+              show-if: |
+                namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] not in ["media", "downloads", "infrastructure"]
+
+          - type: extension
+            title: Media
+            url: http://glance-k8s-extension:8080/extension/apps
+            allow-potentially-dangerous-html: true
+            cache: 1s
+            parameters:
+              show-if: |
+                namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] == "media"
+
+          - type: extension
+            title: Downloads
+            url: http://glance-k8s-extension:8080/extension/apps
+            allow-potentially-dangerous-html: true
+            cache: 1s
+            parameters:
+              show-if: |
+                namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] == "downloads"
+
+          - type: extension
+            title: Infrastructure
+            url: http://glance-k8s-extension:8080/extension/apps
+            allow-potentially-dangerous-html: true
+            cache: 1s
+            parameters:
+              show-if: |
+                namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] == "infrastructure"
   - name: News
     head-widgets:
       - type: markets

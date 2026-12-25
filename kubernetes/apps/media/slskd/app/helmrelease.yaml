@@ -106,6 +106,7 @@ spec:
       app:
         annotations:
           glance/show: "true"
+          glance/group: downloads
           glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/slskd.png
           gatus.home-operations.com/endpoint: |
