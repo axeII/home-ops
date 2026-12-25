@@ -116,6 +116,7 @@ spec:
       app:
         annotations:
           glance/show: "true"
+          glance/group: media
           glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/kapowarr.png
         hostnames:

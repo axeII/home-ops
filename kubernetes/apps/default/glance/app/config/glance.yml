@@ -57,7 +57,7 @@ pages:
             cache: 1s
             parameters:
               show-if: |
-                namespace != "kube-system" and annotations["glance/show"] == "true"
+                namespace != "kube-system" and annotations["glance/show"] == "true" and "glance/group" not in annotations
 
           - type: bookmarks
             groups:
@@ -67,6 +67,8 @@ pages:
                 links:
                   - title: News page
                     url: /news
+                  - title: Services page
+                    url: /services
                   - title: Home-Ops Repo
                     url: https://github.com/axeII/home-ops
                   - title: Unifi
@@ -144,6 +146,29 @@ pages:
                     url: https://axeii.github.io/gaming-calendar/
                   - title: Cachyos tuning
                     url: https://axeii.github.io/cachyos-labs/
+  - name: Services
+    width: slim
+    center-vertically: true
+    columns:
+      - size: full
+        widgets:
+          - type: extension
+            title: Media
+            url: http://glance-k8s-extension:8080/extension/apps
+            allow-potentially-dangerous-html: true
+            cache: 1s
+            parameters:
+              show-if: |
+                namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] == "media"
+
+          - type: extension
+            title: Infrastructure
+            url: http://glance-k8s-extension:8080/extension/apps
+            allow-potentially-dangerous-html: true
+            cache: 1s
+            parameters:
+              show-if: |
+                namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] == "infrastructure"
   - name: News
     head-widgets:
       - type: markets

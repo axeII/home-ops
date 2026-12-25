@@ -21,6 +21,7 @@ spec:
       enabled: true
       annotations:
         glance/show: "true"
+        glance/group: infrastructure
         glance/same-tab: "true"
         glance/name: Konflate
         glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/kubernetes.png

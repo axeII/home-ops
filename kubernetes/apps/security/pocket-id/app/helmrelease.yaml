@@ -103,6 +103,7 @@ spec:
         annotations:
           glance/name: Pocket ID
           glance/show: "true"
+          glance/group: infrastructure
           glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/pocket-id.png
           glance/description: "Passkey sign-in for self-hosted apps."
