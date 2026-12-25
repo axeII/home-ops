@@ -83,6 +83,7 @@ spec:
         annotations:
           glance/name: Redlib
           glance/show: "true"
+          glance/startpage: "false"
           glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/redlib.png
           glance/description: "Private front-end for Reddit."
