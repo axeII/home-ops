@@ -56,7 +56,7 @@ pages:
             cache: 1s
             parameters:
               show-if: |
-                namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] not in ["downloads", "infrastructure"]
+                namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] not in ["downloads", "infrastructure"] and annotations["glance/startpage"] != "false"
 
           - type: bookmarks
             groups:
