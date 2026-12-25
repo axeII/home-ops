@@ -13,6 +13,7 @@ resources:
   - ./prowlarr/ks.yaml
   - ./flaresolverr/ks.yaml
   - ./recyclarr/ks.yaml
+  - ./droppedneedle/ks.yaml
   - ./komga/ks.yaml
   - ./seerr/ks.yaml
   - ./kapowarr/ks.yaml
