@@ -126,6 +126,7 @@ spec:
         annotations:
           glance/name: Music
           glance/show: "true"
+          glance/group: media
           glance/same-tab: "true"
           glance/icon: https://cdn.jsdelivr.net/gh/DroppedNeedle/DroppedNeedle@v3.5.0/Images/logo_icon.png
           glance/description: "Album requests and downloads."
