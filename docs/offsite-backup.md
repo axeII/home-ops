@@ -1,18 +1,24 @@
 # Off-site app backups (Eunomia)
 
-Apps back up to the NAS every night through `kubernetes/components/volsync`. Apps that also include
-`kubernetes/components/volsync-eunomia` send a second backup straight to Eunomia over SFTP, Saturday
-at 03:00 UTC. It is a separate Kopia repository, so it doesn't need the NAS to run and damage to the
-NAS repository can't spread to it. It keeps 8 weekly and 6 monthly snapshots. A Kopia maintenance job
-on Saturday at 06:00 UTC frees the space of expired ones.
+Every app with `kubernetes/components/volsync` backs up twice: to the NAS every night, and straight to
+Eunomia over SFTP on Saturday from 03:00 UTC. The second one comes from
+`kubernetes/components/volsync-eunomia`, which the first includes. It is a separate Kopia repository,
+so it doesn't need the NAS to run and damage to the NAS repository can't spread to it. It keeps 8
+weekly and 6 monthly snapshots. A Kopia maintenance job on Saturday at 06:00 UTC frees the space of
+expired ones.
 
-To add an app, list the component next to `volsync` in its `ks.yaml`:
+A new app needs one extra value in its `ks.yaml`, the minute after 03:00 UTC when it starts. Pick one
+that no other app uses, because Eunomia drops SSH connections when too many open at once:
 
 ```yaml
-components:
-  - ../../../../components/volsync
-  - ../../../../components/volsync-eunomia
+postBuild:
+  substitute:
+    APP: *app
+    VOLSYNC_EUNOMIA_MINUTE: "54"
 ```
+
+The first backup starts as soon as the app is added, whatever the schedule says. It can sit on
+`Secret not found` for up to 17 minutes, because it is created moments before its Secret.
 
 ## Credentials
 
@@ -20,9 +26,16 @@ Both repositories use `KOPIA_PASSWORD` from the 1Password item `kopia`. The SSH 
 `EUNOMIA_SSH_KEY_B64` in the same item: the private key file, base64-encoded on one line, because
 1Password text fields drop line breaks.
 
-Every app with the component gets its own copy of that key and password, so anyone who can read those
-Secrets can also delete the off-site backups. The copy protects against losing the NAS or the
-cluster, not against someone who has broken into the cluster.
+The Secrets refresh once a day to save 1Password requests, which are limited to 1,000 a day on
+personal and family plans. To pick up a changed value sooner, force a refresh per app:
+
+```sh
+kubectl -n media annotate externalsecret bazarr-volsync bazarr-eunomia force-sync=$(date +%s) --overwrite
+```
+
+Every app gets its own copy of that key and password, so anyone who can read those Secrets can also
+delete the off-site backups. The copy protects against losing the NAS or the cluster, not against
+someone who has broken into the cluster.
 
 ## Server side
 

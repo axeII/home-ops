@@ -22,6 +22,7 @@ spec:
     substitute:
       APP: *app
       VOLSYNC_CAPACITY: 1Gi
+      VOLSYNC_EUNOMIA_MINUTE: "45"
   prune: true
   retryInterval: 2m
   sourceRef:

@@ -39,6 +39,7 @@ spec:
       APP: *app
       VOLSYNC_CAPACITY: 20Gi
       VOLSYNC_CACHE_CAPACITY: 5Gi
+      VOLSYNC_EUNOMIA_MINUTE: "36"
   prune: true
   retryInterval: 2m
   sourceRef:
