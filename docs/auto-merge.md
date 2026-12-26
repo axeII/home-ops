@@ -60,17 +60,24 @@ pushes into an old PR waits its own time. A Renovate rebase also restarts the cl
 ## Summaries on manual PRs
 
 After every auto-merge run, `.github/workflows/pr-summary.yaml` comments on the open PRs with
-`needs-review`: what the update changes, what breaks, and what to do before merging. Mistral Large 4
-writes it from the release notes in the PR body, the git diff and the changed manifests. The script
-then searches this repo for each setting a breaking change names, and checks that the quoted release
-notes exist. A PR without release notes gets no comment.
+`needs-review`. The first line says how many changes to check, or that nothing was found. Below it is
+each change with the version that brought it, where this repo uses it and what to do. Changes with no
+use in this repo and new features are folded away.
 
-The comment is rewritten when the update or its release notes change. If Mistral does not answer
-then, the old summary is replaced by a note that it is outdated, and the next run tries again.
+Mistral Large 4 writes the text from the release notes in the PR body, the git diff and the changed
+manifests. The script does the rest: it searches this repo for each setting a breaking change names,
+checks that the quoted release notes exist, and picks the first line from that.
+
+- **Kubernetes:** its release notes are only links, so the script reads the official changelog.
+- **Only links:** for any other update, the comment says the breaking changes are unknown.
+- **No release notes:** no comment.
+
+The comment is rewritten when the update, its release notes or the prompt change. If Mistral does not
+answer then, the old summary is replaced by a note that it is outdated, and the next run tries again.
 
 Auto-merge never reads the summary, and the workflow runs on `main`, so it adds no check to the PR
-and cannot block a merge. It needs the repository secret `MISTRAL_API_KEY`. With that variable
-exported in your shell, this prints a summary without posting it:
+and cannot block a merge. It needs the repository secret `MISTRAL_API_KEY`. To see a summary without
+posting it, start the workflow by hand with `dryRun`, or run this with that variable exported:
 
 ```sh
 python3 .github/scripts/pr-summary.py --dry-run 4566

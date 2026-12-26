@@ -11,9 +11,13 @@ on:
   workflow_dispatch:
     inputs:
       pr:
-        description: Summarise this PR number, whatever its labels (empty = all needs-review PRs)
+        description: Summarise these PR numbers, whatever their labels (empty = all needs-review PRs)
         type: string
         default: ""
+      dryRun:
+        description: Print the comments in the log, post nothing
+        type: boolean
+        default: false
 
 concurrency:
   group: pr-summary
@@ -40,4 +44,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           PR: ${{ inputs.pr }}
-        run: python3 .github/scripts/pr-summary.py ${PR:+"$PR"}
+          DRY_RUN: ${{ inputs.dryRun }}
+        run: |
+          args=()
+          [[ "$DRY_RUN" == true ]] && args+=(--dry-run)
+          read -ra numbers <<< "$PR"
+          python3 .github/scripts/pr-summary.py "${args[@]}" "${numbers[@]}"
