@@ -29,11 +29,12 @@
     }
   ],
   "customDatasources": {
+    // Newest release that all 7 mods support. Keep the list and the 7s in step with modrinth.projects in the HelmRelease.
     "minecraft-release": {
-      "defaultRegistryUrlTemplate": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json",
+      "defaultRegistryUrlTemplate": 'https://api.modrinth.com/v2/projects?ids=["fabric-api","worldedit","ferrite-core","lithium","distanthorizons","spark","fabricexporter"]',
       "format": "json",
       "transformTemplates": [
-        "{\"releases\": $map($filter(versions, function($v) { $v.type = \"release\"}), function($v) { {\"version\": $v.id, \"releaseTimestamp\": $v.releaseTime} }), \"sourceUrl\": \"https://minecraft.net\", \"homepage\": \"https://minecraft.net\"}"
+        "($mods := $; $supported := $distinct($mods.game_versions)[$match($, /^[0-9]+([.][0-9]+)+$/)][($v := $; $count($mods) = 7 and $count($mods[$v in game_versions]) = 7)]; {\"releases\": [$supported.{\"version\": $}], \"sourceUrl\": \"https://minecraft.net\", \"homepage\": \"https://minecraft.net\"})"
       ]
     },
     "minecraft-snapshot": {
