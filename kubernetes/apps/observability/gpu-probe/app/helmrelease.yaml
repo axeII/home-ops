@@ -40,7 +40,7 @@ spec:
               - /bin/bash
               - -c
             # A wedged i915 fails every VA-API encode with EIO, so a 3 s
-            # low-power H.264 encode is the same path Plex uses to transcode.
+            # low-power H.264 encode is the same path Jellyfin uses to transcode.
             args:
               - |
                 set -u

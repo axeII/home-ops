@@ -57,7 +57,7 @@ body:
       description: Which apps/services will be impacted?
       placeholder: |
         - All services
-        - Media stack (Plex, Sonarr, etc.)
+        - Media stack (Jellyfin, Sonarr, etc.)
         - Monitoring (Grafana, Prometheus)
         - Specific apps: ...
 

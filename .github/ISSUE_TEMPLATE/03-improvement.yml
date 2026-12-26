@@ -15,7 +15,7 @@ body:
     attributes:
       label: What needs improvement?
       description: Which app, service, or cluster component?
-      placeholder: e.g., Grafana dashboards, Plex performance, cluster monitoring
+      placeholder: e.g., Grafana dashboards, Jellyfin performance, cluster monitoring
     validations:
       required: true
 

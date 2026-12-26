@@ -152,7 +152,7 @@ external-endpoints:
       interval: 1h
     alerts:
       - type: pushover
-        description: "the Arc GPU on k8s-0 failed a VA-API encode - Plex hardware transcoding is broken"
+        description: "the Arc GPU on k8s-0 failed a VA-API encode - Jellyfin hardware transcoding is broken"
         failure-threshold: 2
         success-threshold: 1
 

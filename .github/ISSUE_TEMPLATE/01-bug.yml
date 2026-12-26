@@ -26,7 +26,7 @@ body:
       options:
         - Grafana
         - Prometheus
-        - Plex
+        - Jellyfin
         - Sonarr/Radarr/Prowlarr
         - Database (PostgreSQL/Dragonfly)
         - Networking (Cilium/Cloudflare)
