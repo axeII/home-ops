@@ -1,0 +1,88 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    // Images whose source label is missing or wrong, so Renovate finds no release notes
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/anyesh/wardrowbe"],
+      sourceUrl: "https://github.com/Anyesh/wardrowbe",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["glanceapp/glance"],
+      sourceUrl: "https://github.com/glanceapp/glance",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/lukasdietrich/glance-k8s/glance-k8s"],
+      sourceUrl: "https://github.com/lukasdietrich/glance-k8s",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/toeverything/affine"],
+      sourceUrl: "https://github.com/toeverything/AFFiNE",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["grafana/loki"],
+      sourceUrl: "https://github.com/grafana/loki",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/grafana/helm-charts/grafana-operator"],
+      sourceUrl: "https://github.com/grafana/grafana-operator",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/prometheus-community/charts/prometheus-blackbox-exporter"],
+      sourceUrl: "https://github.com/prometheus-community/helm-charts",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["quay.io/prometheuscommunity/postgres-exporter"],
+      sourceUrl: "https://github.com/prometheus-community/postgres_exporter",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["quay.io/superq/smokeping-prober"],
+      sourceUrl: "https://github.com/SuperQ/smokeping_prober",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/rook/ceph"],
+      sourceUrl: "https://github.com/rook/rook",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/dragonflydb/operator"],
+      sourceUrl: "https://github.com/dragonflydb/dragonfly-operator",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/home-operations/charts-mirror/csi-driver-nfs"],
+      sourceUrl: "https://github.com/kubernetes-csi/csi-driver-nfs",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/spegel-org/helm-charts/spegel"],
+      sourceUrl: "https://github.com/spegel-org/spegel",
+    },
+    // Upstream publishes no usable GitHub release notes, so link its changelog
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["quay.io/ceph/ceph"],
+      sourceUrl: "https://github.com/ceph/ceph",
+      changelogUrl: "https://docs.ceph.com/en/latest/releases/",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/suwayomi/suwayomi-server"],
+      changelogUrl: "https://github.com/Suwayomi/Suwayomi-Server/blob/master/CHANGELOG.md",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["mrcas/kapowarr"],
+      changelogUrl: "https://github.com/Casvt/Kapowarr/releases",
+    },
+  ],
+}
