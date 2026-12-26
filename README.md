@@ -12,8 +12,8 @@ _... automated via [Flux](https://github.com/fluxcd/flux2), [Renovate](https://g
 
 <div align="center">
 
-[![Discord](https://img.shields.io/discord/673534664354430999?style=for-the-badge&label&logo=discord&logoColor=white&color=blue)](https://discord.gg/home-operations)&nbsp;&nbsp;
-[![Talos](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Ftalos_version%3Fformat%3Dshields&style=for-the-badge&logo=talos&logoColor=white&color=blue&label=%20)](https://talos.dev)&nbsp;&nbsp;
+[![Discord](https://img.shields.io/discord/673534664354430999?style=for-the-badge&label&logo=discord&logoColor=white&color=blue)](https://discord.com/invite/home-operations)&nbsp;&nbsp;
+[![Talos](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Ftalos_version%3Fformat%3Dshields&style=for-the-badge&logo=talos&logoColor=white&color=blue&label=%20)](https://www.siderolabs.com/talos-linux)&nbsp;&nbsp;
 [![Kubernetes](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fkubernetes_version%3Fformat%3Dshields&style=for-the-badge&logo=kubernetes&logoColor=white&color=blue&label=%20)](https://kubernetes.io)&nbsp;&nbsp;
 [![Flux](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fflux_version%3Fformat%3Dshields&style=for-the-badge&logo=flux&logoColor=white&color=blue&label=%20)](https://fluxcd.io)&nbsp;&nbsp;
 [![Renovate](https://img.shields.io/github/actions/workflow/status/axeII/home-ops/renovate.yaml?branch=main&label=&logo=renovatebot&style=for-the-badge&color=blue)](https://github.com/axeII/home-ops/actions/workflows/renovate.yaml)
@@ -24,18 +24,18 @@ _... automated via [Flux](https://github.com/fluxcd/flux2), [Renovate](https://g
 
 [![Home-Internet](https://img.shields.io/endpoint?url=https%3A%2F%2Fhealthchecks.io%2Fb%2F2%2Fd7bbc17d-0348-4fbf-9db6-946c4b7d5bf0.shields&style=for-the-badge&logo=ubiquiti&logoColor=white&label=Home%20Internet)](https://github.com/axeII/home-ops/blob/main/README.md#-hardware)&nbsp;&nbsp;
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white&style=for-the-badge)](https://github.com/pre-commit/pre-commit)&nbsp;&nbsp;
-[![Alertmanager](https://img.shields.io/badge/Alertmanager-on-brightgreen?style=for-the-badge&logo=prometheus&logoColor=white)](https://grafana.com/cloud)
+[![Alertmanager](https://img.shields.io/badge/Alertmanager-on-brightgreen?style=for-the-badge&logo=prometheus&logoColor=white)](https://grafana.com/products/cloud/)
 
 </div>
 
 <div align="center">
 
-[![Age-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_age_days%3Fformat%3Dshields&style=flat-square&label=Age)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![Uptime-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_uptime_days%3Fformat%3Dshields&style=flat-square&label=Uptime)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![Node-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_node_count%3Fformat%3Dshields&style=flat-square&label=Nodes)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![Pod-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_pod_count%3Fformat%3Dshields&style=flat-square&label=Pods)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![CPU-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_cpu_usage%3Fformat%3Dshields&style=flat-square&label=CPU)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![Memory-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_memory_usage%3Fformat%3Dshields&style=flat-square&label=Memory)](https://github.com/kashalls/kromgo)
+[![Age-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_age_days%3Fformat%3Dshields&style=flat-square&label=Age)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Uptime-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_uptime_days%3Fformat%3Dshields&style=flat-square&label=Uptime)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Node-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_node_count%3Fformat%3Dshields&style=flat-square&label=Nodes)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Pod-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_pod_count%3Fformat%3Dshields&style=flat-square&label=Pods)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![CPU-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_cpu_usage%3Fformat%3Dshields&style=flat-square&label=CPU)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Memory-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.juno.moe%2Fbadges%2Fcluster_memory_usage%3Fformat%3Dshields&style=flat-square&label=Memory)](https://github.com/home-operations/kromgo)
 
 </div>
 
@@ -58,7 +58,7 @@ It is also a reference for anyone curious about running Kubernetes at home. Whet
 
 ## ⛵ Kubernetes Cluster at a glance
 
-My setup is a three [Talos Linux](https://www.talos.dev) control-plane nodes - a minimal, immutable, API-driven Kubernetes distribution - running on Proxmox with [Rook-Ceph](https://rook.io) for distributed storage.
+My setup is a three [Talos Linux](https://www.siderolabs.com/talos-linux) control-plane nodes - a minimal, immutable, API-driven Kubernetes distribution - running on Proxmox with [Rook-Ceph](https://rook.io) for distributed storage.
 
 | Area | What's running |
 | --- | --- |
@@ -66,7 +66,7 @@ My setup is a three [Talos Linux](https://www.talos.dev) control-plane nodes - a
 | **Storage** | [Rook-Ceph](https://rook.io) - distributed block storage · [csi-driver-nfs](https://github.com/kubernetes-csi/csi-driver-nfs) - NFS media shares · [VolSync](https://github.com/backube/volsync) + [Kopia](https://kopia.io) - PVC backup and replication |
 | **Secrets** | [SOPS](https://github.com/getsops/sops) + Age - encrypted secrets in Git · [external-secrets](https://github.com/external-secrets/external-secrets) + 1Password Connect · [cert-manager](https://cert-manager.io/) - Let's Encrypt TLS |
 | **GitOps** | [Flux CD](https://fluxcd.io) - GitOps operator · [Renovate](https://github.com/renovatebot/renovate) - automated updates · [Reloader](https://github.com/stakater/Reloader) - pod restart on config change · [KEDA](https://keda.sh/) - event-driven autoscaling |
-| **Observability** | [Alloy](https://grafana.com/oss/alloy-opentelemetry-collector/) - ships metrics and logs to [Prometheus](https://prometheus.io) + [Loki](https://grafana.com/oss/loki/) · [Grafana](https://grafana.com/) - dashboards · [Gatus](https://gatus.io/) - health checks · [Kromgo](https://github.com/kashalls/kromgo) - badges |
+| **Observability** | [Alloy](https://grafana.com/oss/alloy-opentelemetry-collector/) - ships metrics and logs to [Prometheus](https://prometheus.io) + [Loki](https://grafana.com/oss/loki/) · [Grafana](https://grafana.com/) - dashboards · [Gatus](https://gatus.io/) - health checks · [Kromgo](https://github.com/home-operations/kromgo) - badges |
 | **Utilities** | [Spegel](https://github.com/spegel-org/spegel) - P2P image mirroring · [Metrics Server](https://github.com/kubernetes-sigs/metrics-server) · [Intel GPU Plugin](https://github.com/intel/intel-device-plugins-for-kubernetes) - hardware transcoding · [Dragonfly](https://www.dragonflydb.io/) - Redis-compatible cache |
 
 ### 💾 Hardware
@@ -163,11 +163,11 @@ flowchart LR
 
 | App | Description |
 | --- | ----------- |
-| [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks) | Secure external ingress |
+| [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) | Secure external ingress |
 | [Echo Server](https://hub.docker.com/r/mendhak/http-https-echo) | Ingress/connectivity testing |
-| [Proxmox](https://www.proxmox.com) | Reverse proxy to hypervisor |
+| [Proxmox](https://www.proxmox.com/en/) | Reverse proxy to hypervisor |
 | [TrueNAS](https://www.truenas.com) | Reverse proxy to storage |
-| [Minecraft](https://minecraft.net) | Game server |
+| [Minecraft](https://www.minecraft.net/) | Game server |
 
 ## 🚀 Self-host your own
 
@@ -216,9 +216,9 @@ At this point Flux takes over and reconciles everything under `kubernetes/` into
 
 ## 💬 Community
 
-This project is part of the [home operations](https://discord.gg/home-operations) community (previously k8s-at-home). Join us on Discord for discussion, help, and inspiration.
+This project is part of the [home operations](https://discord.com/invite/home-operations) community (previously k8s-at-home). Join us on Discord for discussion, help, and inspiration.
 
-Feel free to check out my blog at [axell.dev](https://axell.dev) - also [open source](https://github.com/axeII/my-blog) - which includes a [hardware walkthrough](https://axell.dev/favorite/my-home-lab/) covering what worked and what didn't.
+Feel free to check out my blog at [axell.dev](https://axell.dev) - also [open source](https://github.com/axeII/axell.dev) - which includes a [hardware walkthrough](https://axell.dev/favorite/my-home-lab/) covering what worked and what didn't.
 
 ## 🔏 License
 
