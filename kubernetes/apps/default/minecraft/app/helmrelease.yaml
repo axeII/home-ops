@@ -136,13 +136,13 @@ spec:
             port: 25585
       modrinth:
         projects:
-          - fabric-api
-          - worldedit
-          - ferrite-core
-          - lithium
-          - distanthorizons
-          - spark
-          - fabricexporter
+          - fabric-api:beta+
+          - worldedit:beta+
+          - ferrite-core:beta+
+          - lithium:beta+
+          - distanthorizons:beta+
+          - spark:beta+
+          - fabricexporter:beta+
   valuesFrom:
     - kind: Secret
       name: *secret
