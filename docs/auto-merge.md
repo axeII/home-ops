@@ -57,6 +57,25 @@ The script puts `needs-review` on exactly these PRs and takes it off once they q
 Ages count from the head commit, not from when the PR opened, so a newer release that Renovate
 pushes into an old PR waits its own time. A Renovate rebase also restarts the clock.
 
+## Summaries on manual PRs
+
+After every auto-merge run, `.github/workflows/pr-summary.yaml` comments on the open PRs with
+`needs-review`: what the update changes, what breaks, and what to do before merging. Mistral Large 4
+writes it from the release notes in the PR body, the git diff and the changed manifests. The script
+then searches this repo for each setting a breaking change names, and checks that the quoted release
+notes exist. A PR without release notes gets no comment.
+
+The comment is rewritten when the update or its release notes change. If Mistral does not answer
+then, the old summary is replaced by a note that it is outdated, and the next run tries again.
+
+Auto-merge never reads the summary, and the workflow runs on `main`, so it adds no check to the PR
+and cannot block a merge. It needs the repository secret `MISTRAL_API_KEY`. With that variable
+exported in your shell, this prints a summary without posting it:
+
+```sh
+python3 .github/scripts/pr-summary.py --dry-run 4566
+```
+
 ## Merge conditions
 
 - **CI:** the latest run of every check on the head commit succeeded, was skipped, or was neutral,

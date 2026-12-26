@@ -1,0 +1,43 @@
+---
+name: PR Summary
+
+# Runs after Auto-Merge, which has just put needs-review on the PRs it leaves to
+# a human. It runs on main and not on the PR, so it adds no check to the PR and
+# a Mistral outage cannot block a merge.
+on:
+  workflow_run:
+    workflows: ["Auto-Merge"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Summarise this PR number, whatever its labels (empty = all needs-review PRs)
+        type: string
+        default: ""
+
+concurrency:
+  group: pr-summary
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  pr-summary:
+    name: PR Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Summarise the PRs that need a review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          PR: ${{ inputs.pr }}
+        run: python3 .github/scripts/pr-summary.py ${PR:+"$PR"}
