@@ -20,6 +20,16 @@ postBuild:
 The first backup starts as soon as the app is added, whatever the schedule says. It can sit on
 `Secret not found` for up to 17 minutes, because it is created moments before its Secret.
 
+## Removed apps
+
+Removing an app deletes its volume but keeps the snapshots it already has, because Kopia only applies
+retention to an app when that app backs up again. Plex, removed in December 2026, has snapshots in
+both repositories. Overseerr, Tautulli and Libre Closet were removed before the off-site backups
+started, so theirs are only on the NAS.
+
+To bring an app back, revert the PR that removed it. Its volume is then filled from the newest NAS
+snapshot.
+
 ## Credentials
 
 Both repositories use `KOPIA_PASSWORD` from the 1Password item `kopia`. The SSH key is the field

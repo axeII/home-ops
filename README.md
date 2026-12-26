@@ -134,7 +134,7 @@ flowchart LR
 
 | App | Description |
 | --- | ----------- |
-| [Plex](https://plex.tv) | Media server and streaming |
+| [Jellyfin](https://jellyfin.org) | Media server and streaming |
 | [Sonarr](https://sonarr.tv) | TV show collection manager |
 | [Radarr](https://radarr.video) | Movie collection manager |
 | [Prowlarr](https://prowlarr.com) | Torrent/usenet indexer manager |

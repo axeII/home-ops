@@ -16,7 +16,7 @@ Define the target application and environment details.
 
 ```bash
 # === CONFIGURATION ===
-export APP=plex                           # Deployment / PVC name
+export APP=seerr                          # Deployment / PVC name
 export NS=media                           # Namespace
 export NFS_SERVER=nas.internal            # TrueNAS hostname or IP
 export NFS_PATH=/mnt/storage0/volsync     # Kopia repo parent folder (NFS share)
