@@ -70,8 +70,14 @@ CHANGELOG_PAGE = "https://redirect.github.com/kubernetes/kubernetes/blob/master/
 # Changelog sections with nothing to act on: checksums, the list of Go modules,
 # CI. "Dependency" is another section, with notes that matter.
 CHANGELOG_SKIP = ("Downloads", "Dependencies", "Documentation", "Failing Test")
+# Kinds that charts create, so a HelmRelease can set their fields without naming them.
+CHART_KINDS = re.compile(
+    r"kind: (Pod|Deployment|StatefulSet|DaemonSet|ReplicaSet|Job|CronJob|Service|ServiceAccount|Ingress|PersistentVolumeClaim)"
+)
 # Where a breaking change can show up.
 SEARCHED = ("kubernetes", "vm", "talos", "bootstrap", "mise.toml", ".github/workflows")
+# A CRD lists every field there is, so a field name in one says nothing.
+NO_CRDS = ":(exclude)*/crd.yaml"
 
 PROMPT = """\
 You explain dependency updates to the maintainer of a Kubernetes homelab (Talos
@@ -352,7 +358,7 @@ def files_with(term: str, changed: list[str]) -> list[str]:
     if re.fullmatch(r"(?:spec|status|metadata|[A-Z]\w*)(?:\.[A-Za-z]\w*)+", term):
         # An API field, such as spec.hostUsers: any manifest can set it, at any depth.
         field = term.split(".")[-1]
-        return git("grep", "-l", "-E", "-e", rf"(^|[^[:alnum:]_.]){field}[\"']?:", "--", *SEARCHED)
+        return git("grep", "-l", "-E", "-e", rf"(^|[^[:alnum:]_.]){field}[\"']?:", "--", *SEARCHED, NO_CRDS)
     if re.fullmatch(r"[A-Za-z][\w-]*(\.[A-Za-z][\w-]*)+", term):
         # A Helm value only means something for the chart it belongs to.
         keys = term.split(".")
@@ -364,7 +370,8 @@ def files_with(term: str, changed: list[str]) -> list[str]:
         ]
         if found:
             return found
-    return git("grep", "-l", "-w", "-F", "-e", term, "--", *SEARCHED)
+    paths = SEARCHED if re.fullmatch(r"kind: \w+|[\w.-]+/v\d\w*", term) else (*SEARCHED, NO_CRDS)
+    return git("grep", "-l", "-w", "-F", "-e", term, "--", *paths)
 
 
 def git(*args: str) -> list[str]:
@@ -498,10 +505,20 @@ def usage(item: dict, changed: list[str]) -> tuple[int, str]:
         if not terms or not all(4 <= len(term) <= 120 and term.isprintable() for term in terms):
             skipped = True
             continue
-        label = " with ".join(clean(f"`{term}`") for term in terms)
+        label = quoted_terms(terms)
         users = {term: set(files_with(term, changed)) for term in terms}
-        if files := set.intersection(*users.values()):
-            found.append(f"{label} in {places(files, changed)}")
+        files = set.intersection(*users.values())
+        fields = [term for term in terms if not CHART_KINDS.fullmatch(term)]
+        if not files and len(fields) < len(terms):
+            if not fields:
+                skipped = True
+                continue
+            label_found = quoted_terms(fields)
+            files = set.intersection(chart_values(), *(users[term] for term in fields))
+        else:
+            label_found = label
+        if files:
+            found.append(f"{label_found} in {places(files, changed)}")
             continue
         absent.append(label)
         needs_api &= any(re.fullmatch(r"[\w.-]+/v\d\w*", term) and not files for term, files in users.items())
@@ -514,6 +531,18 @@ def usage(item: dict, changed: list[str]) -> tuple[int, str]:
     if always and not (unused and needs_api):
         return 1, f"{always}{nothing}".strip()
     return (3, nothing) if unused else (2, f"{nothing} Check by hand whether you use this.".strip())
+
+
+def quoted_terms(terms: list[str]) -> str:
+    return " with ".join(clean(f"`{term}`") for term in terms)
+
+
+def chart_values() -> set[str]:
+    """The files that can hold chart values: HelmReleases and files without a kind."""
+    return {
+        *git("grep", "-l", "-w", "-F", "-e", "kind: HelmRelease", "--", *SEARCHED),
+        *git("grep", "-L", "-E", "-e", "^kind:", "--", "kubernetes/*.yaml", "bootstrap/*.yaml"),
+    }
 
 
 def places(files: set[str], changed: list[str]) -> str:
