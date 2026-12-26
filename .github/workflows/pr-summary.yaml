@@ -32,8 +32,17 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      pull-requests: write
     steps:
+      # The bot's token, so the comments come from bot-akira.
+      - name: Generate Token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        id: app-token
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -41,7 +50,7 @@ jobs:
 
       - name: Summarise the PRs that need a review
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           PR: ${{ inputs.pr }}
           DRY_RUN: ${{ inputs.dryRun }}

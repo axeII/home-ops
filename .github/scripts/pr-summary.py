@@ -40,9 +40,9 @@ from pathlib import Path
 REPO = os.environ.get("GITHUB_REPOSITORY", "axeII/home-ops")
 RENOVATE = "bot-akira"
 REVIEW_LABEL = "needs-review"
-# Who posts the comments: the workflow's GITHUB_TOKEN. Anyone can comment on a
-# public repo, so a marker from another account does not count.
-COMMENTER = "github-actions[bot]"
+# Who posts the comments. Anyone can comment on a public repo, so a marker from
+# another account does not count.
+COMMENTER = f"{RENOVATE}[bot]"
 MARKER = "<!-- pr-summary:"
 OUTDATED = f"{MARKER}outdated -->\n_This update changed after the summary was written. There is no new summary yet._\n"
 
