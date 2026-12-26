@@ -91,18 +91,22 @@ Rules:
   or renamed settings, changed defaults, required migrations, raised minimum
   versions, dropped support. Most serious first. Leave out plain bug fixes, new
   features and alpha features that are off by default.
-  - change: what changed, in one sentence.
+  - change: what changed, in one sentence of at most 15 words.
   - version: the version that brought it.
-  - fix: what the maintainer has to do about it, in one sentence, or an empty
-    string.
-  - search: up to 4 exact strings that a manifest would contain if it used the
-    changed thing: an apiVersion, a kind, the bare name of an API field (such as
-    hostUsers), the name of an environment variable or a flag without its value,
-    or a Helm value as a full dotted path.
-    Only strings specific to this change, never the name of the product. Empty
-    when no string would show it.
-  - applies_unset: true only when the change also reaches people who never set
-    anything, such as a changed default, a migration or a raised minimum version.
+  - fix: what the maintainer has to do about it, in one sentence of at most 20
+    words, or an empty string.
+  - search: how to find the changed thing in a manifest. Up to 4 alternatives,
+    each a list of 1 to 3 exact strings that one file would contain together: an
+    apiVersion, a kind written as "kind: Certificate", the bare name of an API
+    field (such as hostUsers), the name of an environment variable or a flag
+    without its value, or a Helm value as a full dotted path. A field name that
+    other software uses too goes with its kind, such as ["kind: MFA",
+    "algorithm"]. Never the name of the product. Empty when no string would show
+    it.
+  - applies_unset: true only when a setup that contains none of those strings is
+    still affected, such as by a changed default, a migration or a raised minimum
+    version. False when it takes a certain API version, field, flag, provider or
+    optional feature to be affected, even if the notes demand action.
   - quote: the exact words from the release notes that the item rests on, copied
     character for character, 4 to 25 words.
 - highlights: at most 5 features or fixes worth knowing, security fixes first.
@@ -127,7 +131,7 @@ SCHEMA = {
                     "change": {"type": "string"},
                     "version": {"type": "string"},
                     "fix": {"type": "string"},
-                    "search": STRINGS,
+                    "search": {"type": "array", "items": STRINGS},
                     "applies_unset": {"type": "boolean"},
                     "quote": {"type": "string"},
                 },
@@ -360,7 +364,7 @@ def files_with(term: str, changed: list[str]) -> list[str]:
         ]
         if found:
             return found
-    return git("grep", "-l", "-F", "-e", term, "--", *SEARCHED)
+    return git("grep", "-l", "-w", "-F", "-e", term, "--", *SEARCHED)
 
 
 def git(*args: str) -> list[str]:
@@ -441,7 +445,8 @@ def check(answer: dict) -> None:
     need(isinstance(answer["breaking"], list), "breaking")
     for item in answer["breaking"]:
         need(all(isinstance(item[k], str) for k in ("change", "version", "fix", "quote")), "breaking item")
-        need(isinstance(item["search"], list) and all(isinstance(i, str) for i in item["search"]), "search")
+        need(isinstance(item["search"], list) and all(isinstance(i, list) for i in item["search"]), "search")
+        need(all(isinstance(term, str) for entry in item["search"] for term in entry), "search string")
         need(isinstance(item["applies_unset"], bool), "applies_unset")
 
 
@@ -483,33 +488,52 @@ def usage(item: dict, changed: list[str]) -> tuple[int, str]:
 
     Rank 0 is in use, 1 reaches everyone, 2 cannot be looked up, 3 is not in use.
     """
-    terms = [term.replace("`", "").strip() for term in item["search"][:4]]
-    terms = [term for term in dict.fromkeys(terms) if 4 <= len(term) <= 120 and term.isprintable()]
-    hits = {name for term in terms for name in files_with(term, changed)}
-    always = "Applies without any setting. " if item["applies_unset"] else ""
-    if hits:
-        # The updated app first, then everything else that mentions the setting.
-        own = tuple(f"{folder}/" for folder in app_dirs(changed))
-        names = sorted(hits, key=lambda name: (name not in changed, not name.startswith(own), name))
-        more = f" and {len(names) - 3} more" if len(names) > 3 else ""
-        return 0, f"{always}Mentioned in {', '.join(clean(f'`{n}`') for n in names[:3])}{more}."
-    if always:
-        return 1, always.strip()
-    if terms:
-        return 3, f"No use of {', '.join(clean(f'`{t}`') for t in terms)} found."
-    return 2, "Check by hand whether you use this."
+    found = []
+    absent = []
+    skipped = False
+    needs_api = True  # whether every alternative takes an API version nobody uses
+    for entry in item["search"][:4]:
+        terms = [re.sub(r"^apiVersion:\s*", "", term.replace("`", "").strip()) for term in entry]
+        # Without one of its strings an entry would match too much, so skip it.
+        if not terms or not all(4 <= len(term) <= 120 and term.isprintable() for term in terms):
+            skipped = True
+            continue
+        label = " with ".join(clean(f"`{term}`") for term in terms)
+        users = {term: set(files_with(term, changed)) for term in terms}
+        if files := set.intersection(*users.values()):
+            found.append(f"{label} in {places(files, changed)}")
+            continue
+        absent.append(label)
+        needs_api &= any(re.fullmatch(r"[\w.-]+/v\d\w*", term) and not files for term, files in users.items())
+    always = "Affects default setups. " if item["applies_unset"] else ""
+    if found:
+        return 0, f"{always}Found {'; '.join(found)}."
+    nothing = f"No use of {', '.join(absent)} found." if absent else ""
+    unused = bool(absent) and not skipped
+    # An API version that no manifest names cannot matter, whatever the model says.
+    if always and not (unused and needs_api):
+        return 1, f"{always}{nothing}".strip()
+    return (3, nothing) if unused else (2, f"{nothing} Check by hand whether you use this.".strip())
 
 
-def describe(item: dict, where: str, notes: str) -> str:
-    """One breaking change as the text of a list item."""
+def places(files: set[str], changed: list[str]) -> str:
+    """The first files that use a setting, those of the updated app before others."""
+    own = tuple(f"{folder}/" for folder in app_dirs(changed))
+    names = sorted(files, key=lambda name: (name not in changed, not name.startswith(own), name))
+    more = f" and {len(names) - 2} more" if len(names) > 2 else ""
+    return ", ".join(clean(f"`{name}`") for name in names[:2]) + more
+
+
+def describe(item: dict, rank: int, where: str, notes: str) -> str:
+    """One breaking change as the text of a list item, short if it is not in use."""
     version = f" ({item['version'].strip()})" if re.fullmatch(r"\s*v?\d[\w.+-]{0,30}\s*", item["version"]) else ""
     lines = [f"**{clean(item['change']).rstrip('.')}**{version}. {where}"]
-    if fix := clean(item["fix"]):
+    if rank < 3 and (fix := clean(item["fix"])):
         lines.append(f"**Do:** {fix}")
-    if quoted(item["quote"], notes):
-        lines.append(f'<sub>Release notes: "{clean(item["quote"])}"</sub>')
-    else:
+    if not quoted(item["quote"], notes):
         lines.append("<sub>The release notes do not say this word for word, so check it.</sub>")
+    elif rank < 3:
+        lines.append(f'<sub>Release notes: "{clean(item["quote"])}"</sub>')
     return "<br>".join(lines)
 
 
@@ -546,7 +570,7 @@ def render(answer: dict, update: Update) -> str:
     ranked = []
     for item in answer["breaking"]:
         rank, where = usage(item, update.changed)
-        ranked.append((rank, describe(item, where, update.notes)))
+        ranked.append((rank, describe(item, rank, where, update.notes)))
     ranked.sort(key=lambda entry: entry[0])
     check = [text for rank, text in ranked if rank < 3]
     unused = [text for rank, text in ranked if rank == 3]
