@@ -36,5 +36,16 @@
       ],
       allowedVersions: "<1.38.0",
     },
+    {
+      description: "Look up Istio patches apart from minors, so the hold below does not hide them",
+      matchPackageNames: ["/istio\\/release\\/charts\\//", "istio/istio"],
+      separateMinorPatch: true,
+    },
+    {
+      description: "Hold Istio on its minor, a new minor is installed by hand as a second revision",
+      matchPackageNames: ["/istio\\/release\\/charts\\//", "istio/istio"],
+      matchUpdateTypes: ["minor", "major"],
+      enabled: false,
+    },
   ],
 }

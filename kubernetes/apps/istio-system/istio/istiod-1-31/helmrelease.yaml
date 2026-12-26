@@ -1,0 +1,51 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/ocirepository-source-v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: istiod-1-31
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 1.31.6
+  url: oci://ghcr.io/istio/release/charts/istiod
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: istiod-1-31
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: istiod-1-31
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    revision: "1-31"
+    autoscaleEnabled: false
+    env:
+      ENABLE_NATIVE_SIDECARS: "true"
+    meshConfig:
+      accessLogFile: /dev/stdout
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+    global:
+      proxy:
+        resources:
+          requests:
+            cpu: 25m
+            memory: 96Mi
