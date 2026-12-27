@@ -265,6 +265,46 @@ resources:
     @just ingresses
     @just pods
 
+# ─── Maintenance: take a node or pve out and put it back ─────────────────────
+#
+# Each command shows its plan and asks first; --dry-run only prints the commands.
+# All of them can be run again after stopping halfway. See scripts/maintenance.py.
+
+# Show what maintenance has changed in the cluster, and what is still open
+[group('maintenance')]
+maintenance-status:
+    scripts/maintenance.py status
+
+# 1. Move everything off NODE (e.g. k8s-2) so it can be turned off
+[group('maintenance')]
+node-prepare NODE *FLAGS:
+    scripts/maintenance.py node-prepare "$@"
+
+# 2. Shut down a prepared NODE; --reboot restarts it instead
+[group('maintenance')]
+node-off NODE *FLAGS:
+    scripts/maintenance.py node-off "$@"
+
+# 3. Put NODE back once it is running
+[group('maintenance')]
+node-return NODE *FLAGS:
+    scripts/maintenance.py node-return "$@"
+
+# 1. Stop every app that uses db.internal or the NAS, then move everything off k8s-0
+[group('maintenance')]
+pve-prepare *FLAGS:
+    scripts/maintenance.py pve-prepare "$@"
+
+# 2. Shut down k8s-0, db.internal and the NAS, in that order; pve itself stays on
+[group('maintenance')]
+pve-off *FLAGS:
+    scripts/maintenance.py pve-off "$@"
+
+# 3. Start the NAS, db.internal and k8s-0, then bring every app back
+[group('maintenance')]
+pve-return *FLAGS:
+    scripts/maintenance.py pve-return "$@"
+
 # ─── Talos ───────────────────────────────────────────────────────────────────
 
 # Show what applying talos/ would change on each node, without applying
