@@ -56,6 +56,12 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      # Pinned because Grafana never updates preinstalled plugins across majors.
+      GF_PLUGINS_PREINSTALL: >-
+        grafana-lokiexplore-app@3.4.0,
+        grafana-metricsdrilldown-app@3.4.0,
+        grafana-exploretraces-app@3.2.1,
+        grafana-pyroscope-app@3.2.2
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana-data:/var/lib/grafana
