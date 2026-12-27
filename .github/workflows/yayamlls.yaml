@@ -15,6 +15,9 @@ on:
       - ".yayamlls-schemas/**"
       - ".github/workflows/yayamlls.yaml"
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     name: Yayamlls - Validate

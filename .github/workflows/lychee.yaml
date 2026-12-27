@@ -13,6 +13,10 @@ env:
   LYCHEE_OUTPUT: lychee/out.md
   WORKFLOW_ISSUE_TITLE: "Link Checker Dashboard 🔗"
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   lychee:
     name: Lychee
