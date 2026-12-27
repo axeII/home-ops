@@ -11,8 +11,6 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: echo
-  enableDefaultDeny:
-    egress: true
   ingress:
     # The external gateway's Envoy, which has the reserved `ingress` identity.
     - fromEntities:
@@ -30,3 +28,6 @@ spec:
         - ports:
             - port: "80"
               protocol: TCP
+  # One empty rule turns egress enforcement on and allows nothing.
+  egress:
+    - {}

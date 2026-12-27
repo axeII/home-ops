@@ -128,8 +128,6 @@ spec:
     matchLabels:
       app.kubernetes.io/name: karakeep
       app.kubernetes.io/controller: meilisearch
-  enableDefaultDeny:
-    egress: true
   ingress:
     - fromEndpoints:
         - matchLabels:
@@ -139,3 +137,6 @@ spec:
         - ports:
             - port: "7700"
               protocol: TCP
+  # One empty rule turns egress enforcement on and allows nothing.
+  egress:
+    - {}
