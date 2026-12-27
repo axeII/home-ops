@@ -1,0 +1,7 @@
+---
+# The firmware allows 50 W for 64 s, which drives this NUC to 97 °C.
+apiVersion: v1alpha1
+kind: SysfsConfig
+params:
+  class.powercap.intel-rapl:0.constraint_1_power_limit_uw: "35000000"
+  class.powercap.intel-rapl:0.constraint_0_time_window_us: "28000000"
