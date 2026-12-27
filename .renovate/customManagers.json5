@@ -1,5 +1,12 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  customDatasources: {
+    "grafana-plugins": {
+      defaultRegistryUrlTemplate: "https://grafana.com/api/plugins/{{packageName}}/versions",
+      format: "json",
+      transformTemplates: ['{"releases":[items.{"version": version, "releaseTimestamp": createdAt}]}'],
+    },
+  },
   customManagers: [
     {
       customType: "regex",
@@ -14,6 +21,20 @@
         "datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n.+/(?<currentValue>[v|\\d][^/]+)",
       ],
       datasourceTemplate: "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}",
+    },
+    {
+      customType: "regex",
+      description: "Process Grafana plugins pinned on the observability VM",
+      fileMatch: ["^vm/observability/docker-compose\\.ya?ml$"],
+      matchStrings: ["(?<depName>grafana-[a-z]+-app)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      datasourceTemplate: "custom.grafana-plugins",
+    },
+  ],
+  packageRules: [
+    {
+      description: "Hold Grafana plugin updates until their grafanaDependency is checked against the pinned Grafana",
+      matchDatasources: ["custom.grafana-plugins"],
+      addLabels: ["hold"],
     },
   ],
 }
