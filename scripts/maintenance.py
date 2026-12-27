@@ -594,6 +594,9 @@ def guard_off(node: str, state: dict) -> None:
 
 
 def shut_node(node: str, ip: str, reboot: bool = False) -> None:
+    if not ready_condition(nodes()[node]) and port_problem(ip, 50000):
+        say(f"  {node} is already off")
+        return
     talos = ["talosctl", "-n", ip, "-e", ip]
     boot = nodes()[node]["status"]["nodeInfo"]["bootID"]
     change([*talos, "etcd", "forfeit-leadership"], check=False)
