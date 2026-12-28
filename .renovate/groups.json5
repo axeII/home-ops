@@ -109,6 +109,15 @@
       },
     },
     {
+      description: "Istio Group",
+      groupName: "istio",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/istio\\/release\\/charts\\//"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       description: "Rook-Ceph Group",
       groupName: "rook-ceph",
       matchDatasources: ["docker"],
