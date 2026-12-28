@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: website
+spec:
+  interval: 1m
+  ref:
+    tag: production
+  secretRef:
+    name: ghcr-pull
+  timeout: 60s
+  url: oci://ghcr.io/axeii/website/deploy

@@ -6,3 +6,4 @@ namespace: website
 resources:
   - ./namespace.yaml
   - ./flagger-access/ks.yaml
+  - ./website/ks.yaml

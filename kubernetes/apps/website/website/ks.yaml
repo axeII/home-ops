@@ -1,0 +1,54 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app website-source
+  namespace: &namespace website
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: external-secrets-stores
+      namespace: kube-system
+  interval: 1h
+  path: ./kubernetes/apps/website/website/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: true
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app website
+  namespace: &namespace website
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: flagger-access
+      namespace: *namespace
+    - name: website-source
+      namespace: *namespace
+    - name: flagger
+      namespace: flagger-system
+  interval: 1h
+  path: ./
+  prune: true
+  retryInterval: 2m
+  serviceAccountName: website-deployer
+  sourceRef:
+    kind: OCIRepository
+    name: website
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: false
