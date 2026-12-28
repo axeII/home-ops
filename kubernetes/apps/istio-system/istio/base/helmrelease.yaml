@@ -31,4 +31,4 @@ spec:
     remediation:
       retries: 3
   values:
-    defaultRevision: "1-31"
+    defaultRevision: "1-32"
