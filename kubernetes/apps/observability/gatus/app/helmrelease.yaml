@@ -71,12 +71,14 @@ spec:
                   - ALL
           gatus-sidecar:
             image:
-              repository: ghcr.io/home-operations/gatus-sidecar
-              tag: 0.6.2@sha256:24e47c31aa4bbb9014dd0b1549575b892f35ff1068e1ac296d6ddea03a76b69f
+              repository: ghcr.io/axeii/gatus-sidecar
+              tag: 0.6.2-virtualservice.1@sha256:ce37774c8be86f2e2783ca1db39960c09358f13487200dcc1b061d7a303f246e
             args:
               - --auto-httproute
+              - --auto-virtualservice
               - --gateway-name=external
               - --gateway-name=internal
+              - --gateway-name=lab
             resources: *resources
             securityContext:
               allowPrivilegeEscalation: false
@@ -90,7 +92,7 @@ spec:
       # The gatus ServiceAccount comes from rbac.yaml; don't let the chart create a clashing one
       createDefaultServiceAccount: false
     defaultPodOptions:
-      # gatus-sidecar reads HTTPRoutes through the Kubernetes API
+      # gatus-sidecar reads HTTPRoutes and VirtualServices through the Kubernetes API
       automountServiceAccountToken: true
       dnsConfig:
         options:
