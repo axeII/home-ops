@@ -17,6 +17,14 @@ spec:
               protocol: TCP
     - fromEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-gateways
+            istio: internal
+      toPorts:
+        - ports:
+            - port: "5030"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
             app.kubernetes.io/name: droppedneedle
       toPorts:
         - ports:

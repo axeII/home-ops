@@ -20,6 +20,14 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-gateways
+            istio: external
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:
@@ -52,6 +60,14 @@ spec:
       toPorts:
         - ports:
             - port: "1411"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-gateways
+            istio: internal
+      toPorts:
+        - ports:
+            - port: "443"
               protocol: TCP
     # Feeds, banner images, adblock lists and the inference API. CIDR rules
     # only match the `world` identity; the exceptions keep LAN hosts out.

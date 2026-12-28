@@ -1,0 +1,87 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: istio-gateway
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    revision: "1-32"
+    replicaCount: 2
+    autoscaling:
+      enabled: false
+    podDisruptionBudget:
+      minAvailable: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 1Gi
+    service:
+      annotations:
+        lbipam.cilium.io/ips: "192.168.69.106"
+      ports:
+        - name: http2
+          port: 80
+          protocol: TCP
+          targetPort: 80
+        - name: https
+          port: 443
+          protocol: TCP
+          targetPort: 443
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        nodeTaintsPolicy: Honor
+        labelSelector:
+          matchLabels:
+            istio: external
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/gateway_v1.json
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: external
+  annotations:
+    external-dns.alpha.kubernetes.io/target: "external.juno.moe"
+    gatus.home-operations.com/endpoint: |
+      group: external
+      client:
+        dns-resolver: tcp://1.1.1.1:53
+      alerts:
+        - type: pushover
+spec:
+  selector:
+    istio: external
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*.juno.moe"
+      tls:
+        httpsRedirect: true
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      hosts:
+        - "*.juno.moe"
+      tls:
+        mode: SIMPLE
+        credentialName: juno-moe-production-tls
+        minProtocolVersion: TLSV1_2

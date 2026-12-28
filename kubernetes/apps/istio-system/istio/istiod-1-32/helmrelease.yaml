@@ -33,6 +33,16 @@ spec:
   values:
     revision: "1-32"
     autoscaleEnabled: false
+    replicaCount: 2
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        nodeTaintsPolicy: Honor
+        labelSelector:
+          matchLabels:
+            app: istiod
+            istio.io/rev: "1-32"
     env:
       ENABLE_NATIVE_SIDECARS: "true"
     meshConfig:
