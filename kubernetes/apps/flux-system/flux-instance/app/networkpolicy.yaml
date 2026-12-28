@@ -23,6 +23,14 @@ spec:
         - ports:
             - port: "9292"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-gateways
+            istio: external
+      toPorts:
+        - ports:
+            - port: "9292"
+              protocol: TCP
     # Events from source-, kustomize- and helm-controller (--events-addr).
     - fromEndpoints:
         - matchLabels:

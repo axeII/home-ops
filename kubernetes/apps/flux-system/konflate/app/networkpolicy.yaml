@@ -21,6 +21,14 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-gateways
+            istio: external
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
     # Alloy scrapes /metrics for the ServiceMonitor.
     - fromEndpoints:
         - matchLabels:

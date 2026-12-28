@@ -21,6 +21,14 @@ spec:
         - ports:
             - port: "80"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-gateways
+            istio: internal
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
     # Alloy scrapes /metrics, and the gpu-probe CronJob pushes the arc-gpu result.
     - fromEndpoints:
         - matchLabels:
