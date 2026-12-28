@@ -22,6 +22,11 @@ spec:
       radarr:
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/show: "true"
+          glance/group: downloads
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/radarr.png
+          glance/url: https://radarr.juno.moe
         initContainers:
           init-db:
             image:
@@ -130,11 +135,6 @@ spec:
           - 65536
     route:
       app:
-        annotations:
-          glance/show: "true"
-          glance/group: downloads
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/radarr.png
         hostnames:
           - "{{ .Release.Name }}.juno.moe"
         parentRefs:

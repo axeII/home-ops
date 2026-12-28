@@ -23,6 +23,13 @@ spec:
       kopia:
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/name: Kopia
+          glance/show: "true"
+          glance/group: infrastructure
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/kopia.png
+          glance/description: "Backup and restore management."
+          glance/url: https://kopia.juno.moe
         containers:
           app:
             image:
@@ -74,13 +81,6 @@ spec:
             port: *port
     route:
       app:
-        annotations:
-          glance/name: Kopia
-          glance/show: "true"
-          glance/group: infrastructure
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/kopia.png
-          glance/description: "Backup and restore management."
         hostnames:
           - "{{ .Release.Name }}.juno.moe"
         parentRefs:

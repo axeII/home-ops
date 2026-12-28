@@ -24,6 +24,11 @@ spec:
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/show: "true"
+          glance/group: downloads
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/slskd.png
+          glance/url: https://slskd.juno.moe
         initContainers:
           media-dirs:
             image: &image
@@ -105,10 +110,6 @@ spec:
     route:
       app:
         annotations:
-          glance/show: "true"
-          glance/group: downloads
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/slskd.png
           gatus.home-operations.com/endpoint: |
             path: /health
         hostnames:

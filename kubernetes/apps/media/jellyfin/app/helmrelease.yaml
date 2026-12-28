@@ -21,6 +21,13 @@ spec:
   values:
     controllers:
       jellyfin:
+        annotations:
+          glance/show: "true"
+          glance/group: media
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/jellyfin.png
+          glance/description: "Jellyfin media server"
+          glance/url: https://jellyfin.juno.moe
         containers:
           app:
             image:
@@ -89,11 +96,6 @@ spec:
     route:
       app:
         annotations:
-          glance/show: "true"
-          glance/group: media
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/jellyfin.png
-          glance/description: "Jellyfin media server"
           gatus.home-operations.com/endpoint: |
             path: /health
         hostnames: ["{{ .Release.Name }}.juno.moe"]

@@ -4,13 +4,6 @@ kind: HTTPRoute
 metadata:
   name: &app grafana
   namespace: external
-  annotations:
-    glance/name: Grafana
-    glance/show: "true"
-    glance/group: infrastructure
-    glance/same-tab: "true"
-    glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/grafana.png
-    glance/description: "Observability and analytics dashboards."
   labels:
     app.kubernetes.io/name: *app
     app.kubernetes.io/instance: *app

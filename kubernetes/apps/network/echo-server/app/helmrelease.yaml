@@ -23,6 +23,10 @@ spec:
     controllers:
       echo:
         strategy: RollingUpdate
+        annotations:
+          glance/show: "false"
+          glance/description: "A simple HTTP and HTTPS echo server"
+          glance/url: https://echo.${SECRET_DOMAIN}
         containers:
           app:
             image:
@@ -72,8 +76,6 @@ spec:
     route:
       app:
         annotations:
-          glance/show: "false"
-          glance/description: "A simple HTTP and HTTPS echo server"
           gatus.home-operations.com/endpoint: |
             path: /healthz
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]

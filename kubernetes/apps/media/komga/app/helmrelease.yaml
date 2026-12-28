@@ -24,6 +24,11 @@ spec:
           nfsMount: "true"
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/show: "true"
+          glance/group: media
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/komga.png
+          glance/url: https://komga.juno.moe
         containers:
           app:
             image:
@@ -55,11 +60,6 @@ spec:
             port: *port
     route:
       app:
-        annotations:
-          glance/show: "true"
-          glance/group: media
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/komga.png
         hostnames:
           - "{{ .Release.Name }}.juno.moe"
           - comics.juno.moe

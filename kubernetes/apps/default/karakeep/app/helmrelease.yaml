@@ -22,6 +22,12 @@ spec:
       karakeep:
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/name: Bookmarks
+          glance/show: "true"
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/karakeep-dark.png
+          glance/description: "Bookmark manager with AI-powered features."
+          glance/url: https://karakeep.juno.moe
         containers:
           app:
             image:
@@ -136,12 +142,6 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
     route:
       app:
-        annotations:
-          glance/name: Bookmarks
-          glance/show: "true"
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/karakeep-dark.png
-          glance/description: "Bookmark manager with AI-powered features."
         hostnames:
           - karakeep.juno.moe
           - "bookmarks.juno.moe"

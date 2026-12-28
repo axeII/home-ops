@@ -24,6 +24,11 @@ spec:
         strategy: RollingUpdate
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/name: Kromgo
+          glance/show: "false"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/kubernetes.png
+          glance/description: "Kubernetes metrics badge service."
+          glance/url: https://kromgo.juno.moe
         containers:
           app:
             image:
@@ -90,10 +95,6 @@ spec:
     route:
       app:
         annotations:
-          glance/name: Kromgo
-          glance/show: "false"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/kubernetes.png
-          glance/description: "Kubernetes metrics badge service."
           gatus.home-operations.com/endpoint: |
             path: /badges/talos_version
         hostnames:

@@ -21,6 +21,11 @@ spec:
       prowlarr:
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/show: "true"
+          glance/group: downloads
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/prowlarr.png
+          glance/url: https://prowlarr.juno.moe
         initContainers:
           init-db:
             image:
@@ -127,11 +132,6 @@ spec:
                 subPath: tmp
     route:
       app:
-        annotations:
-          glance/show: "true"
-          glance/group: downloads
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/prowlarr.png
         hostnames:
           - prowlarr.juno.moe
         parentRefs:

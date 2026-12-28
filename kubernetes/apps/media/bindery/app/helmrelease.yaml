@@ -24,6 +24,11 @@ spec:
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/show: "true"
+          glance/group: media
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/bindery.png
+          glance/url: https://bindery.juno.moe
         containers:
           app:
             image:
@@ -100,10 +105,6 @@ spec:
     route:
       app:
         annotations:
-          glance/show: "true"
-          glance/group: media
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/bindery.png
           gatus.home-operations.com/endpoint: |
             path: /api/v1/health
         hostnames:

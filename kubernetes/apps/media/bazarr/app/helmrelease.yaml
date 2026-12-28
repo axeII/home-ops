@@ -23,6 +23,11 @@ spec:
       bazarr:
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/show: "true"
+          glance/group: downloads
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/bazarr.png
+          glance/url: https://bazarr.juno.moe
         containers:
           app:
             image:
@@ -83,11 +88,6 @@ spec:
           - 65536
     route:
       app:
-        annotations:
-          glance/show: "true"
-          glance/group: downloads
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/bazarr.png
         hostnames:
           - "{{ .Release.Name }}.juno.moe"
         parentRefs:
