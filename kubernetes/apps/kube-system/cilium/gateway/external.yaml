@@ -16,7 +16,7 @@ spec:
   gatewayClassName: cilium
   addresses:
     - type: IPAddress
-      value: "192.168.69.104"
+      value: "192.168.69.106"
   infrastructure:
     annotations:
       external-dns.alpha.kubernetes.io/hostname: "external.juno.moe"
