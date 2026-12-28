@@ -5,9 +5,12 @@ kind: CiliumLoadBalancerIPPool
 metadata:
   name: pool
 spec:
-  allowFirstLastIPs: "No"
+  # The gap at .107 is db.internal, which is not a cluster address.
   blocks:
-    - cidr: "192.168.69.0/24"
+    - start: "192.168.69.100"
+      stop: "192.168.69.106"
+    - start: "192.168.69.108"
+      stop: "192.168.69.109"
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliuml2announcementpolicy_v2alpha1.json
 apiVersion: cilium.io/v2alpha1
