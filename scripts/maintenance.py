@@ -28,6 +28,7 @@ import sys
 import time
 
 PVE = "root@192.168.69.80"
+NAS = "truenas_admin@192.168.69.69"
 PVE_NODE = "k8s-0"
 VM_NAS, VM_NODE, CT_DB = "101", "102", "100"
 DB_HOST, NAS_HOST = "db.internal", "nas.internal"
@@ -41,6 +42,8 @@ NOT_CEPH_PODS = "app notin (rook-ceph-osd,rook-ceph-mon)"
 # KEDA polls every 30 s, so three polls pass before an app counts as staying off.
 HOLD_SECONDS = 90
 BATCH = 4
+# How long a disk test can run after TrueNAS starts it. TrueNAS doesn't track the end.
+DISK_TESTS = {"LONG": 24 * 3600, "SHORT": 600}
 
 DRY_RUN = False
 
@@ -285,6 +288,48 @@ def running_backups() -> list[str]:
             and j["metadata"]["name"].startswith(("volsync-", "kopia-maint", "postgres-backup"))]
 
 
+def nas_jobs() -> list[str]:
+    """What the NAS runs on its own and a shutdown would interrupt."""
+    calls = ["pool.query", "cronjob.query",
+             """core.get_jobs '[["method","in",["rsynctask.run","cronjob.run"]]]'"""]
+    answer = run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", NAS,
+                  " && ".join(f"midclt call {c}" for c in calls)], tries=3)
+    pools, crons, jobs = (json.loads(line) for line in answer.splitlines())
+
+    found = []
+    for pool in pools:
+        scan = pool["scan"] or {}
+        if scan.get("state") == "SCANNING" and not scan.get("pause"):
+            found.append(f"{scan['function'].lower()} of {pool['name']}, {scan['percentage']:.0f}% done")
+    commands = {c["id"]: c["command"] for c in crons}
+    for job in jobs:
+        if job["method"] == "rsynctask.run":
+            if job["state"] in ("RUNNING", "WAITING"):
+                found.append(f"rsync task {job['arguments'][0]}")
+            continue
+        started = (job["time_started"] or {}).get("$date", 0) / 1000
+        for kind, seconds in DISK_TESTS.items():
+            if f"disk.smart_test {kind}" in commands.get(job["arguments"][0], "") and time.time() - started < seconds:
+                found.append(f"{kind.lower()} disk test, started {time.strftime('%a %H:%M', time.localtime(started))}, "
+                             f"can take up to {f'{seconds // 3600} h' if seconds >= 3600 else f'{seconds // 60} min'}")
+    return found
+
+
+def check_nas_idle(ignore: bool) -> None:
+    try:
+        jobs = nas_jobs()
+    except (Stop, ValueError) as error:
+        # A NAS that hangs must still be possible to turn off.
+        jobs = [f"it doesn't say what it runs: {error}"]
+    if not jobs:
+        say("  the NAS runs no scrub, rsync or disk test")
+    elif ignore:
+        say(f"  ignored, the NAS may be busy: {'; '.join(jobs)}")
+    else:
+        raise Stop("the NAS may be busy:\n  - " + "\n  - ".join(jobs)
+                   + "\nWait until it is done, or add --ignore-nas-jobs to interrupt it")
+
+
 def upgrades_running() -> list[str]:
     return [f"{u['kind']} {u['metadata']['name']} is {u['status'].get('phase')}"
             for u in items("talosupgrades,kubernetesupgrades", "-A")
@@ -326,7 +371,8 @@ def uses(spec: dict, db_secrets: set[str]) -> list[str]:
 
 
 def find_apps() -> tuple[list[dict], list[dict]]:
-    """Every running app and every CronJob that uses db.internal or the NAS.
+    """Every running app and every CronJob that uses db.internal or the NAS, and
+    every CronJob that calls one of those apps, because its runs would fail.
 
     Read from the live cluster, so a new app is covered without editing a list. An
     ExternalSecret's template shows the database host without reading any secret.
@@ -339,13 +385,15 @@ def find_apps() -> tuple[list[dict], list[dict]]:
     scalers = {(s["metadata"]["namespace"], s["spec"]["scaleTargetRef"]["name"]): s["metadata"]["name"]
                for s in items("scaledobjects", "-A")}
 
-    apps, cronjobs = [], []
+    apps, cronjobs, others = [], [], []
     for w in items("deployments,statefulsets,daemonsets,cronjobs", "-A"):
         meta = w["metadata"]
         namespace, name = meta["namespace"], meta["name"]
         kopia = any(o["kind"] == "KopiaMaintenance" for o in meta.get("ownerReferences", []))
         needs = uses(pod_spec(w), db_secrets.get(namespace, set())) + (["backup"] if kopia else [])
         if not needs:
+            if w["kind"] == "CronJob" and not w["spec"].get("suspend"):
+                others.append(w)
             continue
         if w["kind"] == "CronJob":
             if not w["spec"].get("suspend"):
@@ -358,6 +406,10 @@ def find_apps() -> tuple[list[dict], list[dict]]:
                          "replicas": w["spec"].get("replicas", 1), "hr": hr, "ks": ks,
                          "scaler": scalers.get((namespace, name)), "nfs": sorted(
                              v["nfs"]["path"] for v in pod_spec(w).get("volumes", []) if "nfs" in v)})
+    for w in others:
+        text = json.dumps(pod_spec(w))
+        if calls := [a["name"] for a in apps if f"//{a['name']}.{a['namespace']}.svc" in text]:
+            cronjobs.append({"namespace": w["metadata"]["namespace"], "name": w["metadata"]["name"], "uses": calls})
     return apps, cronjobs
 
 
@@ -636,10 +688,11 @@ def node_return(node: str, yes: bool) -> None:
 VOLSYNC_HR = VOLSYNC_KS = "volsync-system/volsync"
 
 
-def pve_prepare(yes: bool) -> None:
+def pve_prepare(yes: bool, ignore_nas_jobs: bool) -> None:
     state = open_state("pve", PVE_NODE)
     check_before(PVE_NODE, state)
-    pve("true")
+    if guests()[VM_NAS] == "running":
+        check_nas_idle(ignore_nas_jobs)
     # Added to what is already saved: a half-finished return may have started some apps again.
     live_apps, live_cronjobs = find_apps()
     for key, found in (("apps", live_apps), ("cronjobs", live_cronjobs)):
@@ -697,12 +750,14 @@ def start_guests(wanted: list[str]) -> None:
             change(["ssh", "-o", "BatchMode=yes", PVE, f"{'pct' if guest == CT_DB else 'qm'} start {guest}"], check=False)
 
 
-def pve_off(yes: bool) -> None:
+def pve_off(yes: bool, ignore_nas_jobs: bool) -> None:
     state = need_state("pve", PVE_NODE)
     guard_off(PVE_NODE, state)
     before = guests()
     if problem := still_running(state) or (db_clients() if before[CT_DB] == "running" else ""):
         raise Stop(f"not safe to turn off: {problem}")
+    if before[VM_NAS] == "running":
+        check_nas_idle(ignore_nas_jobs)
     step("Plan: shut down k8s-0, then db.internal, then the NAS")
     say("  pve itself stays on, so memory settings can be changed now")
     confirm(yes)
@@ -857,6 +912,9 @@ def main() -> int:
             sub.add_argument("node")
         if name == "node-off":
             sub.add_argument("--reboot", action="store_true", help="restart the node instead of leaving it off")
+        if name in ("pve-prepare", "pve-off"):
+            sub.add_argument("--ignore-nas-jobs", action="store_true",
+                             help="go on while the NAS runs a scrub, rsync or disk test")
         if name != "status":
             sub.add_argument("--yes", action="store_true", help="skip the question")
             sub.add_argument("--dry-run", action="store_true", help="print the commands, run none")
@@ -869,8 +927,10 @@ def main() -> int:
             node_off(args.node, args.yes, args.reboot)
         elif args.command.startswith("node-"):
             {"node-prepare": node_prepare, "node-return": node_return}[args.command](args.node, args.yes)
+        elif args.command == "pve-return":
+            pve_return(args.yes)
         else:
-            {"pve-prepare": pve_prepare, "pve-off": pve_off, "pve-return": pve_return}[args.command](args.yes)
+            {"pve-prepare": pve_prepare, "pve-off": pve_off}[args.command](args.yes, args.ignore_nas_jobs)
     except Stop as error:
         print(f"\nSTOPPED: {error}", file=sys.stderr)
         return 1
