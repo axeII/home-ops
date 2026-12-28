@@ -54,7 +54,7 @@ spec:
 apiVersion: networking.istio.io/v1
 kind: Gateway
 metadata:
-  name: external
+  name: istio-external
   annotations:
     external-dns.alpha.kubernetes.io/target: "external.juno.moe"
     gatus.home-operations.com/endpoint: |

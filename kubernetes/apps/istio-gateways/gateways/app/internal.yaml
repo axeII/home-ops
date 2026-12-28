@@ -54,7 +54,7 @@ spec:
 apiVersion: networking.istio.io/v1
 kind: Gateway
 metadata:
-  name: internal
+  name: istio-internal
   annotations:
     gatus.home-operations.com/endpoint: |
       group: internal
