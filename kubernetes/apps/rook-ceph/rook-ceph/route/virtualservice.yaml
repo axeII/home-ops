@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: rook-ceph-dashboard
+spec:
+  gateways:
+    - istio-gateways/istio-internal
+  hosts:
+    - rook.juno.moe
+  http:
+    - route:
+        - destination:
+            host: rook-ceph-dashboard-proxy.rook-ceph.svc.cluster.local
+            port:
+              number: 7000

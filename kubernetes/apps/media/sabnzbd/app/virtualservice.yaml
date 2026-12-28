@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: sabnzbd
+spec:
+  gateways:
+    - istio-gateways/istio-internal
+  hosts:
+    - sabnzbd.juno.moe
+    - sab.juno.moe
+  http:
+    - route:
+        - destination:
+            host: sabnzbd.media.svc.cluster.local
+            port:
+              number: 8080

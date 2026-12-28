@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: docmost
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  gateways:
+    - istio-gateways/istio-internal
+  hosts:
+    - hub.juno.moe
+  http:
+    - route:
+        - destination:
+            host: docmost.default.svc.cluster.local
+            port:
+              number: 3000

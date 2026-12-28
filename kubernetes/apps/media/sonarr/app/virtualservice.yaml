@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: sonarr
+spec:
+  gateways:
+    - istio-gateways/istio-internal
+  hosts:
+    - sonarr.juno.moe
+  http:
+    - route:
+        - destination:
+            host: sonarr.media.svc.cluster.local
+            port:
+              number: 8989
