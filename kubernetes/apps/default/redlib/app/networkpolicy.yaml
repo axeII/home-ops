@@ -13,14 +13,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: redlib
   ingress:
-    # The external gateway. Cilium's Envoy forwards to backends with the
-    # reserved `ingress` identity, not as a pod, so only an entity matches it.
-    - fromEntities:
-        - ingress
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
+    # The external gateway.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-gateways

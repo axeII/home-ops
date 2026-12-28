@@ -105,23 +105,6 @@ spec:
             subPath: cache
           - path: /tmp
             subPath: tmp
-    route:
-      app:
-        annotations:
-          gatus.home-operations.com/endpoint: |
-            path: /healthz
-            conditions:
-              - "[STATUS] == 204"
-        hostnames:
-          - id.juno.moe
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
     service:
       app:
         ports:

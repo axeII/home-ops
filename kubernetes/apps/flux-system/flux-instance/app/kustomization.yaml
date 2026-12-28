@@ -5,7 +5,6 @@ kind: Kustomization
 resources:
   - ./helmrelease.yaml
   - ./externalsecret.yaml
-  - ./httproute.yaml
   - ./receiver.yaml
   - ./networkpolicy.yaml
   - ./podmonitor.yaml

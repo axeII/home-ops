@@ -85,19 +85,3 @@ spec:
         ports:
           http:
             port: *port
-    route:
-      app:
-        annotations:
-          # The default check path `/` would fetch the front page from Reddit every interval.
-          gatus.home-operations.com/endpoint: |
-            path: /healthz
-        hostnames:
-          - redlib.juno.moe
-        parentRefs:
-          - name: external
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port

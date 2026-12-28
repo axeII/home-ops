@@ -15,14 +15,7 @@ spec:
     matchLabels:
       app: notification-controller
   ingress:
-    # The webhook receiver, through the external gateway's Envoy, which has the
-    # reserved `ingress` identity.
-    - fromEntities:
-        - ingress
-      toPorts:
-        - ports:
-            - port: "9292"
-              protocol: TCP
+    # The webhook receiver, through the external gateway.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-gateways

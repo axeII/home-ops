@@ -14,13 +14,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: konflate
   ingress:
-    # The external gateway's Envoy, which has the reserved `ingress` identity.
-    - fromEntities:
-        - ingress
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
+    # The external gateway.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-gateways

@@ -93,20 +93,6 @@ spec:
         supplementalGroups:
           - 44
           - 65537
-    route:
-      app:
-        annotations:
-          gatus.home-operations.com/endpoint: |
-            path: /health
-        hostnames: ["{{ .Release.Name }}.juno.moe"]
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
     persistence:
       config:
         existingClaim: *app

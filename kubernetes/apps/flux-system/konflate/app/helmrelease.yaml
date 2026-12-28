@@ -25,14 +25,6 @@ spec:
       glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/kubernetes.png
       glance/description: "Pull request review and validation."
       glance/url: https://konflate.juno.moe
-    httpRoute:
-      enabled: true
-      parentRefs:
-        - name: external
-          namespace: kube-system
-          sectionName: https
-      hostnames:
-        - konflate.juno.moe
     monitoring:
       serviceMonitor:
         enabled: true

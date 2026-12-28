@@ -62,7 +62,7 @@ My setup is a three [Talos Linux](https://www.talos.dev) control-plane nodes - a
 
 | Area | What's running |
 | --- | --- |
-| **Networking** | [Cilium](https://cilium.io) - eBPF-based CNI, kube-proxy replacement · [Gateway API](https://gateway-api.sigs.k8s.io/) - dual gateways with cert-manager TLS · [cloudflared](https://github.com/cloudflare/cloudflared) - tunnel ingress · [external-dns](https://github.com/kubernetes-sigs/external-dns) - DNS sync |
+| **Networking** | [Cilium](https://cilium.io) - eBPF-based CNI, kube-proxy replacement · [Istio](https://istio.io) - dual gateways (Istio Gateway + VirtualService) with cert-manager TLS · [cloudflared](https://github.com/cloudflare/cloudflared) - tunnel ingress · [external-dns](https://github.com/kubernetes-sigs/external-dns) - DNS sync |
 | **Storage** | [Rook-Ceph](https://rook.io) - distributed block storage · [csi-driver-nfs](https://github.com/kubernetes-csi/csi-driver-nfs) - NFS media shares · [VolSync](https://github.com/backube/volsync) + [Kopia](https://kopia.io) - PVC backup and replication |
 | **Secrets** | [SOPS](https://github.com/getsops/sops) + Age - encrypted secrets in Git · [external-secrets](https://github.com/external-secrets/external-secrets) + 1Password Connect · [cert-manager](https://cert-manager.io/) - Let's Encrypt TLS |
 | **GitOps** | [Flux CD](https://fluxcd.io) - GitOps operator · [Renovate](https://github.com/renovatebot/renovate) - automated updates · [Reloader](https://github.com/stakater/Reloader) - pod restart on config change · [KEDA](https://keda.sh/) - event-driven autoscaling |

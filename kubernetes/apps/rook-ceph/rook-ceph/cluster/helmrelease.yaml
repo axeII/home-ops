@@ -39,8 +39,8 @@ spec:
       repository: quay.io/ceph/ceph
       tag: v21.2.2
     operatorNamespace: rook-ceph
-    # Route is managed by a separate HTTPRoute (dashboard-proxy) instead of the
-    # Helm chart, because Cilium Gateway envoy can't EDS-proxy to hostNetwork pods.
+    # Route is managed by a separate VirtualService (../route) instead of the Helm
+    # chart. It points at dashboard-proxy.yaml.
     cephClusterSpec:
       # All daemons (mon/mgr/mds/osd) run v20.2.4 or newer, so they support AES256K
       # cephx keys (CVE-2025-30156 fix). Rotate off the old insecure AES key type to

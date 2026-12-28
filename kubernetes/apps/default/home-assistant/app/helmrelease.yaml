@@ -107,19 +107,7 @@ spec:
         ports:
           http:
             appProtocol: kubernetes.io/ws
-            port: &port 8123
-    route:
-      app:
-        hostnames:
-          - hass.juno.moe
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
+            port: 8123
     persistence:
       config:
         existingClaim: *app

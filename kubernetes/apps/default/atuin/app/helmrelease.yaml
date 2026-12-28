@@ -90,18 +90,6 @@ spec:
             port: *port
           metrics:
             port: *metricsPort
-    route:
-      app:
-        hostnames:
-          - sh.juno.moe
-        parentRefs:
-          - name: external
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
     persistence:
       config:
         type: emptyDir

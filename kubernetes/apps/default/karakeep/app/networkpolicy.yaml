@@ -13,13 +13,7 @@ spec:
       app.kubernetes.io/name: karakeep
       app.kubernetes.io/controller: karakeep
   ingress:
-    # The external gateway's Envoy, which has the reserved `ingress` identity.
-    - fromEntities:
-        - ingress
-      toPorts:
-        - ports:
-            - port: "3000"
-              protocol: TCP
+    # The external gateway.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-gateways
@@ -52,14 +46,6 @@ spec:
       toPorts:
         - ports:
             - port: "7700"
-              protocol: TCP
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: security
-            app.kubernetes.io/name: pocket-id
-      toPorts:
-        - ports:
-            - port: "1411"
               protocol: TCP
     - toEndpoints:
         - matchLabels:

@@ -117,21 +117,9 @@ spec:
             komga-sync:
               - path: /scripts
                 readOnly: true
-    route:
-      app:
-        hostnames:
-          - "{{ .Release.Name }}.juno.moe"
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: &port 5656
     service:
       app:
         controller: kapowarr
         ports:
           http:
-            port: *port
+            port: 5656

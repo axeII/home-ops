@@ -14,13 +14,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: gatus
   ingress:
-    # The internal gateway's Envoy, which has the reserved `ingress` identity.
-    - fromEntities:
-        - ingress
-      toPorts:
-        - ports:
-            - port: "80"
-              protocol: TCP
+    # The internal gateway.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-gateways
@@ -42,10 +36,8 @@ spec:
             - port: "80"
               protocol: TCP
   egress:
-    # Any pod, on any port. Route checks go through a gateway, and Cilium's Envoy
-    # checks them against this policy with the route's backend pod and port as
-    # the destination, so every backend must be allowed. This also covers the
-    # infra checks (kube-state-metrics, tuppr) and CoreDNS.
+    # Any pod, on any port. Route checks go through the gateway pods. This also
+    # covers the infra checks (kube-state-metrics, tuppr) and CoreDNS.
     - toEndpoints:
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
@@ -91,7 +83,7 @@ spec:
         - ports:
             - port: "9283"
               protocol: TCP
-    # gatus-sidecar watches HTTPRoutes through the kube API.
+    # gatus-sidecar watches VirtualServices through the kube API.
     - toEntities:
         - kube-apiserver
       toPorts:
