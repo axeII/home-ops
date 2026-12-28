@@ -31,7 +31,7 @@ spec:
         memory: 1Gi
     service:
       annotations:
-        lbipam.cilium.io/ips: "192.168.69.100"
+        lbipam.cilium.io/ips: "192.168.69.105"
       ports:
         - name: http2
           port: 80
