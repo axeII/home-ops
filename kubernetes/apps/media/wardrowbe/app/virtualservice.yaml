@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: wardrowbe
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      path: /
+spec:
+  gateways:
+    - istio-gateways/istio-internal
+  hosts:
+    - wardrobe.juno.moe
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1
+      route:
+        - destination:
+            host: wardrowbe-backend.media.svc.cluster.local
+            port:
+              number: 8000
+    - route:
+        - destination:
+            host: wardrowbe-frontend.media.svc.cluster.local
+            port:
+              number: 3000

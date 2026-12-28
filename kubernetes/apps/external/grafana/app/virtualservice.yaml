@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: grafana
+  namespace: external
+spec:
+  gateways:
+    - istio-gateways/istio-internal
+  hosts:
+    - grafana.juno.moe
+  http:
+    - route:
+        - destination:
+            host: grafana.external.svc.cluster.local
+            port:
+              number: 443

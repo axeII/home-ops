@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: seerr
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      path: /api/v1/status
+spec:
+  gateways:
+    - istio-gateways/istio-internal
+  hosts:
+    - requests.juno.moe
+  http:
+    - route:
+        - destination:
+            host: seerr.media.svc.cluster.local
+            port:
+              number: 5055

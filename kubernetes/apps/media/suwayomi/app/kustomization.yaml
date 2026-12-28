@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml
+  - ./virtualservice.yaml
 configMapGenerator:
   - name: suwayomi-scripts
     files:

@@ -6,3 +6,4 @@ resources:
   - ./externalsecret.yaml
   - ./externalsecret-config.yaml
   - ./helmrelease.yaml
+  - ./virtualservice.yaml

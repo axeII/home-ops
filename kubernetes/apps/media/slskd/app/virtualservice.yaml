@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: slskd
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      path: /health
+spec:
+  gateways:
+    - istio-gateways/istio-internal
+  hosts:
+    - slskd.juno.moe
+  http:
+    - route:
+        - destination:
+            host: slskd.media.svc.cluster.local
+            port:
+              number: 5030

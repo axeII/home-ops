@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: affine
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      path: /info
+spec:
+  gateways:
+    - istio-gateways/istio-internal
+  hosts:
+    - notes.juno.moe
+    - nt.juno.moe
+  http:
+    - route:
+        - destination:
+            host: affine.default.svc.cluster.local
+            port:
+              number: 3010
