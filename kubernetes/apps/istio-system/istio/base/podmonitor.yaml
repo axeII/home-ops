@@ -1,0 +1,47 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/podmonitor_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: istio-gateways
+spec:
+  namespaceSelector:
+    matchNames:
+      - istio-gateways
+  selector:
+    matchExpressions:
+      - key: istio
+        operator: In
+        values:
+          - external
+          - internal
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      metricRelabelings:
+        # No latency buckets: they are 1540 of about 5800 series per gateway pod.
+        - action: keep
+          sourceLabels:
+            - __name__
+          regex: istio_requests_total|istio_request_duration_milliseconds_(sum|count)
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/podmonitor_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: istio-sidecars
+spec:
+  namespaceSelector:
+    any: true
+  selector:
+    matchLabels:
+      security.istio.io/tlsMode: istio
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 15s
+      metricRelabelings:
+        - action: keep
+          sourceLabels:
+            - __name__
+          regex: istio_requests_total|istio_request_duration_milliseconds_(bucket|sum|count)
