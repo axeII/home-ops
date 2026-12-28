@@ -77,7 +77,7 @@ spec:
               - --auto-httproute
               - --auto-virtualservice
               - --gateway-name=external
-              - --gateway-name=internal
+              - --gateway-name=istio-internal
               - --gateway-name=lab
             resources: *resources
             securityContext:
