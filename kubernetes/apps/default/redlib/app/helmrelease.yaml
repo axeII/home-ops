@@ -23,6 +23,13 @@ spec:
       redlib:
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/name: Redlib
+          glance/show: "true"
+          glance/startpage: "false"
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/redlib.png
+          glance/description: "Private front-end for Reddit."
+          glance/url: https://redlib.juno.moe
         containers:
           app:
             image:
@@ -81,12 +88,6 @@ spec:
     route:
       app:
         annotations:
-          glance/name: Redlib
-          glance/show: "true"
-          glance/startpage: "false"
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/redlib.png
-          glance/description: "Private front-end for Reddit."
           # The default check path `/` would fetch the front page from Reddit every interval.
           gatus.home-operations.com/endpoint: |
             path: /healthz

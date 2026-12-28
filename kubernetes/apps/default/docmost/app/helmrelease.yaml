@@ -23,6 +23,12 @@ spec:
         replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/name: Notes
+          glance/show: "false"
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/docmost.png
+          glance/description: "Notes system focused on privacy and simplicity."
+          glance/url: https://hub.juno.moe
         initContainers:
           init-db:
             image:
@@ -80,11 +86,6 @@ spec:
     route:
       app:
         annotations:
-          glance/name: Notes
-          glance/show: "false"
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/docmost.png
-          glance/description: "Notes system focused on privacy and simplicity."
           gatus.home-operations.com/enabled: "false"
         hostnames:
           - hub.juno.moe

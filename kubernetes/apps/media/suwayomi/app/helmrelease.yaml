@@ -25,6 +25,11 @@ spec:
           nfsMount: "true"
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/show: "true"
+          glance/group: downloads
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/suwayomi.png
+          glance/url: https://suwayomi.juno.moe
         initContainers:
           # The image hardcodes its downloads folder, so the NFS library is
           # mounted there by subPath. Create that folder as the app user first;
@@ -156,11 +161,6 @@ spec:
                 readOnly: true
     route:
       app:
-        annotations:
-          glance/show: "true"
-          glance/group: downloads
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/suwayomi.png
         hostnames:
           - "{{ .Release.Name }}.juno.moe"
         parentRefs:

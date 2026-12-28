@@ -33,6 +33,14 @@ kind: Deployment
 metadata:
   name: proxmox-nginx
   namespace: external
+  annotations:
+    glance/name: Proxmox
+    glance/show: "true"
+    glance/group: infrastructure
+    glance/same-tab: "true"
+    glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/proxmox.png
+    glance/description: "Virtualization and container management."
+    glance/url: https://proxmox.juno.moe
   labels:
     app.kubernetes.io/name: proxmox-nginx
     app.kubernetes.io/instance: proxmox-nginx

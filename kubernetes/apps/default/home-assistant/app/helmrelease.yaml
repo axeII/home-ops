@@ -23,6 +23,12 @@ spec:
       home-assistant:
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/name: Home Assistant
+          glance/show: "true"
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png
+          glance/description: "Home automation platform."
+          glance/url: https://hass.juno.moe
         containers:
           app:
             image: &image
@@ -104,12 +110,6 @@ spec:
             port: &port 8123
     route:
       app:
-        annotations:
-          glance/name: Home Assistant
-          glance/show: "true"
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png
-          glance/description: "Home automation platform."
         hostnames:
           - hass.juno.moe
         parentRefs:

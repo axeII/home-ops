@@ -24,6 +24,12 @@ spec:
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/name: Norish
+          glance/show: "true"
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/norish.png
+          glance/description: "Recipes and meal planning."
+          glance/url: https://recipes.juno.moe
         initContainers:
           01-init-db:
             image:
@@ -194,11 +200,6 @@ spec:
     route:
       app:
         annotations:
-          glance/name: Norish
-          glance/show: "true"
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/norish.png
-          glance/description: "Recipes and meal planning."
           gatus.home-operations.com/endpoint: |
             path: /api/v1/health/ready
         hostnames:

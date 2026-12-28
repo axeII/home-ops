@@ -24,6 +24,12 @@ spec:
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/name: AFFiNE
+          glance/show: "true"
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/affine.png
+          glance/description: "Notes and whiteboards, local-first."
+          glance/url: https://notes.juno.moe
         initContainers:
           01-init-db:
             image: &initImage
@@ -124,11 +130,6 @@ spec:
     route:
       app:
         annotations:
-          glance/name: AFFiNE
-          glance/show: "true"
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/affine.png
-          glance/description: "Notes and whiteboards, local-first."
           gatus.home-operations.com/endpoint: |
             path: /info
         hostnames:

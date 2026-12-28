@@ -33,6 +33,14 @@ kind: Deployment
 metadata:
   name: truenas-nginx
   namespace: external
+  annotations:
+    glance/name: TrueNAS
+    glance/show: "true"
+    glance/group: infrastructure
+    glance/same-tab: "true"
+    glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/truenas-scale.png
+    glance/description: "Network-attached storage management."
+    glance/url: https://truenas.juno.moe
   labels:
     app.kubernetes.io/name: truenas-nginx
     app.kubernetes.io/instance: truenas-nginx

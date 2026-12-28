@@ -33,6 +33,14 @@ kind: Deployment
 metadata:
   name: grafana-nginx
   namespace: external
+  annotations:
+    glance/name: Grafana
+    glance/show: "true"
+    glance/group: infrastructure
+    glance/same-tab: "true"
+    glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/grafana.png
+    glance/description: "Observability and analytics dashboards."
+    glance/url: https://grafana.juno.moe
   labels:
     app.kubernetes.io/name: grafana-nginx
     app.kubernetes.io/instance: grafana-nginx

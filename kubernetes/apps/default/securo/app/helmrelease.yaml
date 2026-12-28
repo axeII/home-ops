@@ -24,6 +24,12 @@ spec:
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/name: Finance
+          glance/show: "true"
+          glance/same-tab: "true"
+          glance/icon: https://raw.githubusercontent.com/securo-finance/securo/main/favicons/android-icon-192x192.png
+          glance/description: "Personal finance manager."
+          glance/url: https://finance.juno.moe
         initContainers:
           01-init-db:
             image: &initImage
@@ -223,12 +229,6 @@ spec:
             port: *port
     route:
       app:
-        annotations:
-          glance/name: Finance
-          glance/show: "true"
-          glance/same-tab: "true"
-          glance/icon: https://raw.githubusercontent.com/securo-finance/securo/main/favicons/android-icon-192x192.png
-          glance/description: "Personal finance manager."
         hostnames:
           - finance.juno.moe
         parentRefs:

@@ -22,6 +22,11 @@ spec:
       sabnzbd:
         annotations:
           reloader.stakater.com/auto: "true"
+          glance/show: "true"
+          glance/group: downloads
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/sabnzbd.png
+          glance/url: https://sabnzbd.juno.moe
         containers:
           app:
             image:
@@ -111,11 +116,6 @@ spec:
           - 65536
     route:
       app:
-        annotations:
-          glance/show: "true"
-          glance/group: downloads
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/sabnzbd.png
         hostnames:
           - "{{ .Release.Name }}.juno.moe"
           - "sab.juno.moe"

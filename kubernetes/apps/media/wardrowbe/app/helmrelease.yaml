@@ -144,6 +144,12 @@ spec:
         annotations:
           reloader.stakater.com/auto: "true"
           glance/id: wardrowbe
+          glance/name: Wardrowbe
+          glance/show: "true"
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/wardrowbe.png
+          glance/description: "Wardrobe organizer and outfit planner."
+          glance/url: https://wardrobe.juno.moe
         containers:
           app:
             image:
@@ -256,11 +262,6 @@ spec:
     route:
       app:
         annotations:
-          glance/name: Wardrowbe
-          glance/show: "true"
-          glance/same-tab: "true"
-          glance/icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/wardrowbe.png
-          glance/description: "Wardrobe organizer and outfit planner."
           gatus.home-operations.com/endpoint: |
             path: /
         hostnames:
