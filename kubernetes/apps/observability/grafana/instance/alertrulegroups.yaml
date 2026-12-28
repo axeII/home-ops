@@ -295,3 +295,49 @@ spec:
                   type: gt
                   params:
                     - 10800
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanaalertrulegroup_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: rollouts
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: alerts
+  interval: 1m
+  rules:
+    - uid: rollout-failed
+      title: RolloutFailed
+      condition: B
+      for: 0s
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: 'The new version of {{ $labels.namespace }}/{{ $labels.name }} failed its rollout, the old version keeps running'
+        description: Flagger stopped the rollout. The alert clears when the next version starts rolling out. If the Canary was removed or renamed after the failure, restart Flagger to clear it.
+      data:
+        - refId: A
+          datasourceUid: PBFA97CFB590B2093
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: max by (namespace, name) (flagger_canary_status)
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 1.5

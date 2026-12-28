@@ -7,6 +7,7 @@ resources:
   - ./alertrulegroups.yaml
   - ./dragonfly-dashboard.yaml
   - ./externalsecret.yaml
+  - ./flagger-dashboard.yaml
   - ./grafana.yaml
   - ./grafanadashboards.yaml
   - ./home-dashboard.yaml
@@ -18,6 +19,9 @@ configMapGenerator:
   - name: grafana-dashboard-dragonfly
     files:
       - dragonfly.json=./dashboards/dragonfly.json
+  - name: grafana-dashboard-flagger
+    files:
+      - flagger.json=./dashboards/flagger.json
   - name: grafana-dashboard-home
     files:
       - home.json=./dashboards/home.json
