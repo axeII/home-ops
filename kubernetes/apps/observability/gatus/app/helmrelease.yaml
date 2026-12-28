@@ -76,7 +76,7 @@ spec:
             args:
               - --auto-httproute
               - --auto-virtualservice
-              - --gateway-name=external
+              - --gateway-name=istio-external
               - --gateway-name=istio-internal
               - --gateway-name=lab
             resources: *resources
