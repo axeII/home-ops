@@ -1,0 +1,49 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/ocirepository-source-v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: flagger
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 1.45.0
+  url: oci://ghcr.io/fluxcd/charts/flagger
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: flagger
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: flagger
+  install:
+    crds: CreateReplace
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    logLevel: info
+    meshProvider: istio
+    metricsServer: http://metrics.internal
+    namespace: website
+    noCrossNamespaceRefs: true
+    podMonitor:
+      enabled: true
+      honorLabels: true
+      interval: 30s
+    rbac:
+      create: false
+    resources:
+      limits:
+        cpu: null
