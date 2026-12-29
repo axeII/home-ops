@@ -137,7 +137,14 @@ def check_ks_paths():
         except OSError:
             continue
 
-        for match in re.finditer(r'^\s+path:\s+(\./\S+)', content, re.MULTILINE):
+        # An OCIRepository's path is inside its artifact, not inside this repo
+        docs = re.split(r'^---\s*$', content, flags=re.MULTILINE)
+        local = "".join(
+            d for d in docs
+            if not re.search(r'sourceRef:\s*\n\s+kind:\s+OCIRepository', d)
+        )
+
+        for match in re.finditer(r'^\s+path:\s+(\./\S+)', local, re.MULTILINE):
             path_ref = match.group(1)
             target = (ROOT / path_ref).resolve()
             if not target.exists():
