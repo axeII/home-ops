@@ -4,5 +4,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ./admissionpolicy.yaml
+  - ./externalsecret.yaml
   - ./networkpolicy.yaml
+  - ./pvc.yaml
   - ./rbac.yaml
+  - ./serviceaccounts.yaml

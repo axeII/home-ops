@@ -9,6 +9,9 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
+  dependsOn:
+    - name: external-secrets-stores
+      namespace: kube-system
   interval: 1h
   path: ./kubernetes/apps/website-test/website-access/app
   prune: true

@@ -9,3 +9,4 @@ resources:
   - ./dragonfly/ks.yaml
   - ./pgbackup/ks.yaml
   - ./postgres-exporter/ks.yaml
+  - ./website-db/ks.yaml
