@@ -42,7 +42,7 @@ spec:
     - name: flagger
       namespace: flagger-system
   interval: 1h
-  path: ./
+  path: ./release
   prune: true
   retryInterval: 2m
   serviceAccountName: website-deployer
