@@ -43,6 +43,10 @@ spec:
       namespace: flagger-system
   interval: 1h
   path: ./release
+  postBuild:
+    substituteFrom:
+      - name: website-domain
+        kind: Secret
   prune: true
   retryInterval: 2m
   serviceAccountName: website-deployer

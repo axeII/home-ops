@@ -25,6 +25,10 @@ spec:
       namespace: *namespace
   interval: 1h
   path: ./kubernetes/apps/istio-gateways/gateways/app
+  postBuild:
+    substituteFrom:
+      - name: website-domain
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:

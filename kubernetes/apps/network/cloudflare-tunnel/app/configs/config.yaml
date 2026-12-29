@@ -7,4 +7,8 @@ ingress:
     service: &svc https://external.istio-gateways.svc.cluster.local
   - hostname: "*.${SECRET_DOMAIN}"
     service: *svc
+  - hostname: "${WEBSITE_DOMAIN}"
+    service: *svc
+  - hostname: "www.${WEBSITE_DOMAIN}"
+    service: *svc
   - service: http_status:404
