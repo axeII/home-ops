@@ -45,3 +45,6 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: website
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: website-test

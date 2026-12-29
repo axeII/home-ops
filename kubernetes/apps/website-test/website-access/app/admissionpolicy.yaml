@@ -1,0 +1,40 @@
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: website-test-internal
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: ["website-test"]
+    resourceRules:
+      - apiGroups: ["flagger.app"]
+        apiVersions: ["v1beta1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["canaries"]
+  validations:
+    - expression: >-
+        object.?spec.?service.?gateways.orValue([])
+        .all(g, g in ['istio-gateways/istio-internal', 'mesh'])
+      message: "The test site is internal only: use the gateway istio-gateways/istio-internal or mesh."
+    - expression: >-
+        object.?spec.?service.?hosts.orValue([]).all(h, h == 'website-test.juno.moe')
+      message: "The test site may only use the host website-test.juno.moe."
+    - expression: >-
+        size(object.?spec.?service.?gatewayRefs.orValue([])) == 0
+      message: "The test site is internal only: gatewayRefs are not allowed."
+    - expression: >-
+        object.?spec.?provider.orValue('istio') == 'istio'
+      message: "The test site is internal only: the provider must be istio."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: website-test-internal
+spec:
+  policyName: website-test-internal
+  validationActions: ["Deny"]

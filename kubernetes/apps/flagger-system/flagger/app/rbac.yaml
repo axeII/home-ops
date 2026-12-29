@@ -1,0 +1,22 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: flagger-watch
+rules:
+  - apiGroups: ["flagger.app"]
+    resources: ["canaries", "metrictemplates", "alertproviders"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: flagger-watch
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: flagger-watch
+subjects:
+  - kind: ServiceAccount
+    name: flagger
+    namespace: flagger-system

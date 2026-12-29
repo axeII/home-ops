@@ -36,7 +36,6 @@ spec:
     logLevel: info
     meshProvider: istio
     metricsServer: http://metrics.internal
-    namespace: website
     noCrossNamespaceRefs: true
     podMonitor:
       enabled: true
