@@ -22,8 +22,9 @@ spec:
         .all(g, g in ['istio-gateways/istio-internal', 'mesh'])
       message: "The test site is internal only: use the gateway istio-gateways/istio-internal or mesh."
     - expression: >-
-        object.?spec.?service.?hosts.orValue([]).all(h, h == 'website-test.juno.moe')
-      message: "The test site may only use the host website-test.juno.moe."
+        object.?spec.?service.?hosts.orValue([])
+        .all(h, h in ['website-test.juno.moe', 'website-test-studio.juno.moe'])
+      message: "The test site may only use the hosts website-test.juno.moe and website-test-studio.juno.moe."
     - expression: >-
         size(object.?spec.?service.?gatewayRefs.orValue([])) == 0
       message: "The test site is internal only: gatewayRefs are not allowed."
