@@ -5,3 +5,13 @@ kind: Kustomization
 resources:
   - ./helmrelease.yaml
   - ./virtualservice.yaml
+configMapGenerator:
+  - name: jellyfin-spotlight
+    files:
+      - spotlight.html=./resources/spotlight.html
+      - spotlight.css=./resources/spotlight.css
+      - spotlight-loader.js=./resources/spotlight-loader.js
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
