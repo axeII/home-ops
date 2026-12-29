@@ -32,7 +32,7 @@ spec:
               - -port=8080
               - -log-level=info
               - -timeout=1h
-              - -namespace-regexp=^website$
+              - -namespace-regexp=^website(-test)?$
             probes:
               liveness: &probes
                 enabled: true

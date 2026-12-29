@@ -12,8 +12,6 @@ spec:
   dependsOn:
     - name: external-secrets-stores
       namespace: kube-system
-    - name: istio-base
-      namespace: istio-system
   interval: 1h
   path: ./kubernetes/apps/website-test/website/app
   prune: true
@@ -41,6 +39,8 @@ spec:
       namespace: *namespace
     - name: website-source
       namespace: *namespace
+    - name: flagger
+      namespace: flagger-system
     - name: istiod-1-32
       namespace: istio-system
   interval: 1h
@@ -53,4 +53,4 @@ spec:
     name: website
   targetNamespace: *namespace
   timeout: 3m
-  wait: true
+  wait: false

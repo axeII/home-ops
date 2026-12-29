@@ -13,6 +13,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-gateways
             istio: internal
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: flagger-system
+            app.kubernetes.io/name: flagger-loadtester
       toPorts:
         - ports:
             - port: "8080"
