@@ -5,7 +5,7 @@ grafana.internal {
     tls internal
 
     @allowed {
-        remote_ip 192.168.69.0/24 192.168.88.0/24
+        remote_ip 192.168.69.0/24
     }
 
     handle @allowed {
@@ -19,7 +19,7 @@ grafana.internal {
 
 :80 {
     @allowed {
-        remote_ip 192.168.69.0/24 192.168.88.0/24
+        remote_ip 192.168.69.0/24
     }
 
     handle @allowed {
