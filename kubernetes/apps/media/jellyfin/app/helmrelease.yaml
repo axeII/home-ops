@@ -22,6 +22,7 @@ spec:
     controllers:
       jellyfin:
         annotations:
+          reloader.stakater.com/auto: "true"
           glance/show: "true"
           glance/group: media
           glance/same-tab: "true"
@@ -30,7 +31,7 @@ spec:
           glance/url: https://jellyfin.juno.moe
         containers:
           app:
-            image:
+            image: &image
               repository: ghcr.io/jellyfin/jellyfin
               tag: 12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
             env:
@@ -66,12 +67,29 @@ spec:
               limits:
                 memory: 4Gi
                 gpu.intel.com/i915: 1
-            securityContext:
+            securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities:
                 drop:
                   - ALL
+        initContainers:
+          spotlight:
+            image: *image
+            command:
+              - /usr/bin/sh
+              - -ec
+              - |
+                tag='<script src="ui/spotlight-loader.js" data-abyss-spotlight></script>'
+                sed "s#</body>#$tag</body>#" /jellyfin/jellyfin-web/index.html > /web-index/index.html
+                grep -qF "$tag</body>" /web-index/index.html
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
     defaultPodOptions:
       # Keep Jellyfin on the GPU node (k8s-0). k8s-1 throttles hard
       # under sustained load and a library scan would push it there. This is
@@ -128,6 +146,31 @@ spec:
         globalMounts:
           - path: /media
             readOnly: true
+      web-index:
+        type: emptyDir
+        advancedMounts:
+          jellyfin:
+            spotlight:
+              - path: /web-index
+            app:
+              - path: /jellyfin/jellyfin-web/index.html
+                subPath: index.html
+                readOnly: true
+      spotlight:
+        type: configMap
+        name: jellyfin-spotlight
+        advancedMounts:
+          jellyfin:
+            app:
+              - path: /jellyfin/jellyfin-web/ui/spotlight.html
+                subPath: spotlight.html
+                readOnly: true
+              - path: /jellyfin/jellyfin-web/ui/spotlight.css
+                subPath: spotlight.css
+                readOnly: true
+              - path: /jellyfin/jellyfin-web/ui/spotlight-loader.js
+                subPath: spotlight-loader.js
+                readOnly: true
     service:
       app:
         controller: *app
