@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: website-domain
+type: Opaque
+stringData:
+  WEBSITE_DOMAIN: ENC[AES256_GCM,data:3bfP39c089rI+SWoOO5ihaU=,iv:WEtISx7/u2NOc/0+rVACmKDyoC8r6j+weqA0UUXVbY8=,tag:iXxR4/Pr3VUN2Uix3wyCkA==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBuVG9McTl5VEUrSlB4RFV6
+        SzlRMnZDSzZKaFhRVEJUSDhkQzBsUlF2MlZRCitZYmd3bmRNMi9PMXFjQ2tkL0Ns
+        aGU0WEZnZUY5TWNBSjZlWFJYN2xMc2sKLS0tIGZMcmtGSTRpNW4xUkJLMnhLNlZH
+        VWdUSXdiczk2d3VTNVExN2dHNlZYNGcKwv69d+r+VPVK9jE3YeoqafXJtUjFD/Eh
+        u6XJYwJC6qfeFmOnansd6CCJK8sXdHR0ZDa2obmm+sChSShkeshHTA==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1ryhy9dduzk5hyn33lnm7swtg72r7luklfv397s3wmhqav099w95s3cu3rh
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-29T17:04:17Z"
+  mac: ENC[AES256_GCM,data:L6Sb+lynKJNC/8A5CQXi92VwSqcO7WFVCrvD7JqAuqtMAmqBDn3aAfNyyC0x4qmjJsBvFKEfroypHibL4PezDVwNBaKASDQ7hOFf+Sl0qQJua+wdS2Xa6VSNOdMlTpydPmz2a6/w0NfzKuGpslHfHBq137v1Pn9Ss1c5Nu9u4lM=,iv:XglslvP3pKVLLuGKKfIXZEuaWGA2R/vNKgTri40p0pQ=,tag:Vh9qcl/eMjW8o6spAn95iA==,type:str]
+  mac_only_encrypted: true
+  version: 3.13.3

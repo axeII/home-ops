@@ -73,6 +73,8 @@ spec:
         protocol: HTTP
       hosts:
         - "*.juno.moe"
+        - "${WEBSITE_DOMAIN}"
+        - "www.${WEBSITE_DOMAIN}"
       tls:
         httpsRedirect: true
     - port:
@@ -81,6 +83,8 @@ spec:
         protocol: HTTPS
       hosts:
         - "*.juno.moe"
+        - "${WEBSITE_DOMAIN}"
+        - "www.${WEBSITE_DOMAIN}"
       tls:
         mode: SIMPLE
         credentialName: juno-moe-production-tls

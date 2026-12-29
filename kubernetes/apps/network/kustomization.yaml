@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: network
 components:
   - ../../components/common
+  - ../../components/website-domain
 resources:
   - ./cloudflare-tunnel/ks.yaml
   - ./echo-server/ks.yaml
