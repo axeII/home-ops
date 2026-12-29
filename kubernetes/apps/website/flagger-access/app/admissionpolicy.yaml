@@ -1,0 +1,58 @@
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: website-restrictions
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: ["website", "website-test"]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers", "services"]
+  variables:
+    - name: isPod
+      expression: object.kind == 'Pod'
+    - name: containers
+      expression: >-
+        !variables.isPod ? [] :
+        object.spec.containers
+        + object.spec.?initContainers.orValue([])
+        + object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        !variables.isPod || !(object.spec.?hostNetwork.orValue(false)
+        || object.spec.?hostPID.orValue(false)
+        || object.spec.?hostIPC.orValue(false))
+      message: Pods may not share the node's network, processes or IPC.
+    - expression: >-
+        !variables.isPod || !object.spec.?volumes.orValue([]).exists(v, has(v.hostPath))
+      message: Pods may not mount folders of the node.
+    - expression: >-
+        !variables.containers.exists(c, c.?securityContext.?privileged.orValue(false))
+      message: Privileged containers are not allowed.
+    - expression: >-
+        !variables.containers.exists(c, c.?ports.orValue([]).exists(p, p.?hostPort.orValue(0) != 0))
+      message: Ports on the node are not allowed.
+    - expression: >-
+        variables.containers.all(c, c.?securityContext.?capabilities.?add.orValue([])
+        .all(a, a in ['NET_ADMIN', 'NET_RAW']))
+      message: Only the capabilities that istio-init needs may be added.
+    - expression: >-
+        variables.isPod || (object.spec.?type.orValue('ClusterIP') == 'ClusterIP'
+        && size(object.spec.?externalIPs.orValue([])) == 0)
+      message: Services may only be reachable inside the cluster.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: website-restrictions
+spec:
+  policyName: website-restrictions
+  validationActions: ["Deny"]
