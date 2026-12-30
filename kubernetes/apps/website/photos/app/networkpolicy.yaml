@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: photos-eunomia
+spec:
+  endpointSelector:
+    matchLabels:
+      io.cilium.k8s.policy.serviceaccount: volsync-src-photos-eunomia
+  egress:
+    - toCIDR:
+        - 192.168.3.3/32
+      toPorts:
+        - ports:
+            - port: "22"
+              protocol: TCP

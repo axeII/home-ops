@@ -261,7 +261,7 @@ spec:
         severity: warning
       annotations:
         summary: '{{ $labels.namespace }}/{{ $labels.cronjob }} is {{ humanizeDuration $values.A.Value }} overdue'
-        description: Fires when a Kopia cleanup or the Postgres backup has not succeeded within its normal gap plus 3 hours. The gap is 2 days for the NAS cleanup, which skips Sunday, and 7 days for the weekly jobs.
+        description: Fires when a Kopia cleanup or the Postgres backup has not succeeded within its normal gap plus 3 hours. The gap is 1 day for the Postgres backup, 2 days for the NAS cleanup, which skips Sunday, and 7 days for the weekly Eunomia cleanup.
       data:
         - refId: A
           datasourceUid: PBFA97CFB590B2093
@@ -278,9 +278,15 @@ spec:
               )
               or
               time() - 7 * 86400 - max by (namespace, cronjob) (
-                kube_cronjob_status_last_successful_time{cronjob=~"kopia-maint-eunomia-.+|postgres-backup"}
+                kube_cronjob_status_last_successful_time{cronjob=~"kopia-maint-eunomia-.+"}
                 or
-                kube_cronjob_created{cronjob=~"kopia-maint-eunomia-.+|postgres-backup"}
+                kube_cronjob_created{cronjob=~"kopia-maint-eunomia-.+"}
+              )
+              or
+              time() - 86400 - max by (namespace, cronjob) (
+                kube_cronjob_status_last_successful_time{cronjob="postgres-backup"}
+                or
+                kube_cronjob_created{cronjob="postgres-backup"}
               )
             instant: true
             range: false

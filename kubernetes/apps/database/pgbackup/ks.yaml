@@ -8,6 +8,8 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
+  dependsOn:
+    - name: website-db
   interval: 1h
   path: ./kubernetes/apps/database/pgbackup/app
   prune: true
