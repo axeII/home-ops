@@ -8,4 +8,5 @@ components:
 resources:
   - ./namespace.yaml
   - ./flagger-access/ks.yaml
+  - ./photos/ks.yaml
   - ./website/ks.yaml

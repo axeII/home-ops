@@ -56,3 +56,63 @@ metadata:
 spec:
   policyName: website-restrictions
   validationActions: ["Deny"]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: website-deployments
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: ["website", "website-test"]
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments"]
+  variables:
+    - name: secrets
+      expression: >-
+        ['api', 'api-primary', 'recognizer', 'recognizer-primary']
+        .filter(name, name == object.metadata.name)
+    - name: volumes
+      expression: object.spec.template.spec.?volumes.orValue([])
+    - name: containers
+      expression: >-
+        object.spec.template.spec.containers
+        + object.spec.template.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.volumes.all(v, has(v.configMap) || has(v.downwardAPI) || has(v.emptyDir)
+        || has(v.persistentVolumeClaim) || has(v.projected) || has(v.secret))
+      message: This type of volume is not allowed.
+    - expression: >-
+        variables.volumes.all(v, !has(v.persistentVolumeClaim)
+        || (v.persistentVolumeClaim.claimName == 'photos'
+        && object.metadata.name in ['api', 'api-primary']))
+      message: Only api may mount a volume claim, and only photos.
+    - expression: >-
+        variables.volumes.all(v, (!has(v.secret)
+        || v.secret.?secretName.orValue('') in variables.secrets)
+        && v.?projected.?sources.orValue([]).all(s, !has(s.secret)
+        || s.secret.?name.orValue('') in variables.secrets))
+      message: Only api and recognizer may mount a Secret, and only their own.
+    - expression: >-
+        variables.containers.all(c,
+        c.?env.orValue([]).all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef)
+        || e.valueFrom.secretKeyRef.?name.orValue('') in variables.secrets)
+        && c.?envFrom.orValue([]).all(e, !has(e.secretRef)
+        || e.secretRef.?name.orValue('') in variables.secrets))
+      message: Only api and recognizer may use a Secret in environment variables, and only their own.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: website-deployments
+spec:
+  policyName: website-deployments
+  validationActions: ["Deny"]

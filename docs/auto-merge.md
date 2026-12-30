@@ -108,7 +108,7 @@ python3 .github/scripts/pr-summary.py --dry-run 4566
   the run and again just before the merge. Renovate's branch automerge of Grafana dashboards
   (`.renovate/grafanaDashboards.json5`) keeps the same hours.
 - **Backups:** VolSync daily at 23:00 UTC, Kopia maintenance Monday to Saturday at 01:30 UTC,
-  `pgbackup` Thursday 23:00 Europe/Paris. VolSync and Kopia only take UTC. VolSync therefore runs at
+  `pgbackup` daily at 23:00 Europe/Paris. VolSync and Kopia only take UTC. VolSync therefore runs at
   00:00 Paris in winter and 01:00 in summer, so on Sundays it finishes before the upgrade starts at
   02:00. Kopia maintenance runs at 02:30 or 03:30 Paris, inside that upgrade window, so it skips
   Sunday. On the other days it runs after the quiet window ends.
