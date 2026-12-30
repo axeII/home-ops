@@ -85,10 +85,20 @@ spec:
       UID: 1000
       GID: 2000
       INIT_MEMORY: 2G
+      PATCH_DEFINITIONS: /patches/distant-horizons.json
     persistence:
       dataDir:
         enabled: true
         existingClaim: *app
+    extraVolumes:
+      - volumeMounts:
+          - name: config-patches
+            mountPath: /patches
+            readOnly: true
+        volumes:
+          - name: config-patches
+            configMap:
+              name: minecraft-config-patches
     serviceAnnotations:
       # mc-router only routes clients whose handshake carries one of these names,
       # so scans of the WAN IP get no status reply and cannot wake the server.

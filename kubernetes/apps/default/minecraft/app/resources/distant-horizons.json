@@ -1,0 +1,25 @@
+{
+  "patches": [
+    {
+      "file": "/data/config/DistantHorizons.toml",
+      "ops": [
+        {
+          "$put": {
+            "path": "$.common.multiThreading",
+            "key": "numberOfThreads",
+            "value": 2,
+            "value-type": "int"
+          }
+        },
+        {
+          "$put": {
+            "path": "$.server",
+            "key": "maxGenerationRequestDistance",
+            "value": 512,
+            "value-type": "int"
+          }
+        }
+      ]
+    }
+  ]
+}
