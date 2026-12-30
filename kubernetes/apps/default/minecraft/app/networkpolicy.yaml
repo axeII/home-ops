@@ -86,14 +86,33 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
-    - toCIDRSet:
-        - cidr: 0.0.0.0/0
-          except:
-            - 10.0.0.0/8
-            - 172.16.0.0/12
-            - 192.168.0.0/16
-            - 100.64.0.0/10
-            - 169.254.0.0/16
+          rules:
+            dns:
+              - matchName: api.minecraftservices.com
+              - matchName: api.modrinth.com
+              - matchName: api.mojang.com
+              - matchName: cdn.modrinth.com
+              - matchName: discovery.minecraftservices.com
+              - matchName: launchermeta.mojang.com
+              - matchName: maven.fabricmc.net
+              - matchName: meta.fabricmc.net
+              - matchName: piston-data.mojang.com
+              - matchName: piston-meta.mojang.com
+              - matchName: playerdb.co
+              - matchName: sessionserver.mojang.com
+    - toFQDNs:
+        - matchName: api.minecraftservices.com
+        - matchName: api.modrinth.com
+        - matchName: api.mojang.com
+        - matchName: cdn.modrinth.com
+        - matchName: discovery.minecraftservices.com
+        - matchName: launchermeta.mojang.com
+        - matchName: maven.fabricmc.net
+        - matchName: meta.fabricmc.net
+        - matchName: piston-data.mojang.com
+        - matchName: piston-meta.mojang.com
+        - matchName: playerdb.co
+        - matchName: sessionserver.mojang.com
       toPorts:
         - ports:
             - port: "443"
