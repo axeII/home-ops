@@ -11,3 +11,11 @@ resources:
   - ./dnsendpoint.yaml
   - ./podmonitor.yaml
   - ./networkpolicy.yaml
+configMapGenerator:
+  - name: minecraft-config-patches
+    files:
+      - distant-horizons.json=./resources/distant-horizons.json
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
