@@ -52,6 +52,32 @@ spec:
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
+  name: cutout
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cutout
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/website-test/sa/api"]
+      to:
+        - operation:
+            methods: ["POST"]
+            paths: ["/mask"]
+    - from:
+        - source:
+            principals: ["cluster.local/ns/flagger-system/sa/flagger-loadtester"]
+      to:
+        - operation:
+            methods: ["GET"]
+            paths: ["/healthz"]
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
   name: studio
 spec:
   selector:
