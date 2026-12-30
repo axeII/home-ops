@@ -89,3 +89,19 @@ spec:
       runAsGroup: 1000
       fsGroup: 1000
 ```
+
+The restored files are in the claim `volsync-bazarr-eunomia-restore-dest`, which is deleted together
+with the `ReplicationDestination`.
+
+In a namespace whose network policy limits outgoing traffic, the restore job also needs a rule for
+Eunomia. `kubernetes/apps/website/photos/app/networkpolicy.yaml` allows it for the name
+`photos-eunomia-restore` and no other. That volume is on CephFS, so its restore uses:
+
+```yaml
+    accessModes: [ReadWriteMany]
+    capacity: 10Gi
+    storageClassName: ceph-filesystem
+    cacheAccessModes: [ReadWriteOnce]
+    cacheCapacity: 2Gi
+    cacheStorageClassName: ceph-block
+```

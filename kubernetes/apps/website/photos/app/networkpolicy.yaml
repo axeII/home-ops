@@ -6,8 +6,12 @@ metadata:
   name: photos-eunomia
 spec:
   endpointSelector:
-    matchLabels:
-      io.cilium.k8s.policy.serviceaccount: volsync-src-photos-eunomia
+    matchExpressions:
+      - key: io.cilium.k8s.policy.serviceaccount
+        operator: In
+        values:
+          - volsync-src-photos-eunomia
+          - volsync-dst-photos-eunomia-restore
   egress:
     - toCIDR:
         - 192.168.3.3/32
