@@ -1,0 +1,162 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/peerauthentication_v1.json
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+spec:
+  mtls:
+    mode: STRICT
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/authorizationpolicy_v1.json
+# An empty spec denies everything that no policy below allows.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-nothing
+spec: {}
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: api
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/website-test/sa/web"]
+      to:
+        - operation:
+            methods: ["GET", "HEAD"]
+            paths: ["/public/*"]
+    - from:
+        - source:
+            principals: ["cluster.local/ns/website-test/sa/studio"]
+      to:
+        - operation:
+            paths: ["/studio/*"]
+    - from:
+        - source:
+            principals: ["cluster.local/ns/flagger-system/sa/flagger-loadtester"]
+      to:
+        - operation:
+            methods: ["GET"]
+            paths: ["/public/site"]
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: cutout
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cutout
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/website-test/sa/api"]
+      to:
+        - operation:
+            methods: ["POST"]
+            paths: ["/mask"]
+    - from:
+        - source:
+            principals: ["cluster.local/ns/flagger-system/sa/flagger-loadtester"]
+      to:
+        - operation:
+            methods: ["GET"]
+            paths: ["/healthz"]
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: recognizer
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: recognizer
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/website-test/sa/api"]
+      to:
+        - operation:
+            methods: ["POST"]
+            paths: ["/types"]
+    - from:
+        - source:
+            principals: ["cluster.local/ns/flagger-system/sa/flagger-loadtester"]
+      to:
+        - operation:
+            methods: ["GET"]
+            paths: ["/healthz"]
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: studio
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: studio
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/istio-gateways/sa/internal"]
+    - from:
+        - source:
+            principals: ["cluster.local/ns/flagger-system/sa/flagger-loadtester"]
+      to:
+        - operation:
+            methods: ["GET"]
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-gateways/sa/internal
+              - cluster.local/ns/flagger-system/sa/flagger-loadtester
+      to:
+        - operation:
+            methods: ["GET", "HEAD"]
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: site
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: site
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-gateways/sa/internal
+              - cluster.local/ns/flagger-system/sa/flagger-loadtester
+      to:
+        - operation:
+            methods: ["GET", "HEAD"]
