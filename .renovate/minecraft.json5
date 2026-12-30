@@ -8,7 +8,7 @@
         "(^|/)helmrelease\\.ya?ml$"
       ],
       "matchStrings": [
-        "# renovate: datasource=custom\\.minecraft-release\\s+version:\\s+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+        "# renovate: datasource=custom\\.minecraft-release\\s+(?:version|MINECRAFT_VERSION):\\s+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
       ],
       "datasourceTemplate": "custom.minecraft-release",
       "depNameTemplate": "minecraft-release",
