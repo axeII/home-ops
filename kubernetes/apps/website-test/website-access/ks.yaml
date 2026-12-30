@@ -12,6 +12,8 @@ spec:
   dependsOn:
     - name: external-secrets-stores
       namespace: kube-system
+    - name: istiod-1-32
+      namespace: istio-system
   interval: 1h
   path: ./kubernetes/apps/website-test/website-access/app
   prune: true
