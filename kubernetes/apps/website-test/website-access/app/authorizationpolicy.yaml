@@ -91,7 +91,7 @@ spec:
       to:
         - operation:
             methods: ["POST"]
-            paths: ["/types"]
+            paths: ["/types", "/translation"]
     - from:
         - source:
             principals: ["cluster.local/ns/flagger-system/sa/flagger-loadtester"]
