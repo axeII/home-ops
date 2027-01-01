@@ -53,6 +53,81 @@ document:
         border-color: var(--color-primary);
         color: var(--color-primary);
       }
+      .story {
+        position: relative;
+        padding-right: 2.4rem;
+      }
+      .story + .story {
+        margin-top: 1.2rem;
+      }
+      .story-title {
+        display: block;
+        font-size: var(--font-size-h4);
+      }
+      .story-week {
+        counter-increment: story;
+        padding-left: 2.8rem;
+      }
+      .story-week::before {
+        content: counter(story);
+        position: absolute;
+        left: 0;
+        font-size: var(--font-size-h3);
+        color: var(--color-primary);
+      }
+      .story-week .story-title {
+        font-size: var(--font-size-h3);
+        color: var(--color-text-highlight);
+      }
+      .story summary {
+        cursor: pointer;
+        list-style: none;
+      }
+      .story summary::-webkit-details-marker {
+        display: none;
+      }
+      .story summary::after {
+        content: "+";
+        position: absolute;
+        top: 0;
+        right: 0;
+        font-size: var(--font-size-h3);
+        color: var(--color-text-subdue);
+      }
+      .story[open] summary::after {
+        content: "−";
+      }
+      .story p {
+        margin-block: 0.8rem;
+        color: var(--color-text-paragraph);
+      }
+      .story-title:hover, .story[open] .story-title {
+        color: var(--color-primary);
+      }
+      .story-period {
+        margin-bottom: 1.2rem;
+        color: var(--color-text-subdue);
+      }
+      .story ~ .story-period {
+        margin-top: 2.4rem;
+      }
+      .watch {
+        display: block;
+        padding-left: 1.2rem;
+        border-left: 2px solid var(--color-separator);
+      }
+      .watch-new {
+        border-color: var(--color-negative);
+      }
+      .watch-clear {
+        border-color: var(--color-positive);
+      }
+      .watch + .watch {
+        margin-top: 1.2rem;
+      }
+      .watch-feed .title {
+        color: var(--color-text-highlight);
+      }
     </style>
     <script>
       (() => {
@@ -262,6 +337,304 @@ pages:
             parameters:
               show-if: |
                 namespace != "kube-system" and annotations["glance/show"] == "true" and annotations["glance/group"] == "infrastructure"
+  - name: Security
+    columns:
+      - size: full
+        widgets:
+          - type: split-column
+            widgets:
+              - type: custom-api
+                title: Breaches & attacks
+                css-class: stories
+                cache: 3h
+                subrequests:
+                  newest:
+                    url: https://news.kagi.com/api/search?categoryId=cybersecurity&limit=100
+                  middle:
+                    url: https://news.kagi.com/api/search?categoryId=cybersecurity&limit=100&offset=100
+                  oldest:
+                    url: https://news.kagi.com/api/search?categoryId=cybersecurity&limit=100&offset=200
+                options:
+                  blocks:
+                    - title: This week
+                      page: newest
+                      limit: 5
+                      week: true
+                    - title: Earlier this month
+                      page: newest
+                      limit: 1
+                    - page: middle
+                      limit: 2
+                    - page: oldest
+                      limit: 2
+                  incident: (?i)cyber-?attack|cyber(security)? incident|encryption|\b(breach|hack|attack|flaw|exploit|zero-day|vulnerab|malware|ransomware|st(ea|o)l|leak|backdoor|spyware|worm|compromis|theft|expos)
+                  skip: (?i)\b(stocks?|etfs?|shares|investors?|settle\w*|lawsuits?|fines|fined|funding|valuation|startup|acquisition|to buy|agrees|boardroom|survey|policy|congress|laws?|outlook|trends?|blocked)\b
+                  generic: (^|[^A-Za-z0-9])([a-z0-9][A-Za-z0-9]*|[A-Z][a-z0-9]{0,2}|[A-Z]{1,2}|CISA|FBI|NSA|CEO|Hackers?|Attack(s|ers)?|Cyber[a-z]*|Data|Breach|Banks?|Bank|Flaws?|Ransomware|Malware|Researchers?|States?|State|Employee|Business|Customer|Critical|Software|Security|Health|Government|Department|Police|Experts?|Officials?|Agenc(y|ies)|Airline|Retail|Linux|Windows|Google|Microsoft|Apple|Amazon|United|Kingdom|South|North|New|York|Europe(an)?|Australian?|America|American|Japan(ese)?|Canad(a|ian)|Chin(a|ese)|Indian?|Korean?|France|French|German(y)?|British|Christmas|January|November|December)\b
+                template: |
+                  {{ $options := .Options }}
+                  {{ $week := offsetNow "-168h" }}
+                  {{ $month := offsetNow "-720h" }}
+                  {{ $seen := "" }}
+                  {{ $failed := false }}
+                  {{ range .Options.blocks }}
+                    {{ $block := . }}
+                    {{ $shown := 0 }}
+                    {{ with .title }}
+                      <h3 class="story-period">{{ . }}</h3>
+                      {{ $seen = replaceAll "Artificial" "" $seen }}
+                    {{ end }}
+                    {{ $page := $.Subrequest .page }}
+                    {{ if or (ne $page.Response.StatusCode 200) (not ($page.JSON.Exists "results.0.story.title")) }}
+                      {{ $failed = true }}
+                    {{ end }}
+                    {{ range $page.JSON.Array "results" | sortByInt "story.unique_domains" "desc" }}
+                      {{ $title := .String "story.title" }}
+                      {{ $date := .String "batchDate" | parseTime "datetime" }}
+                      {{ $topic := $title | replaceAll "AI" "Artificial" | replaceMatches "(?i)encryption|cryptography" "Encryption" }}
+                      {{ $names := $topic | replaceMatches $options.generic " " | replaceMatches "[^A-Za-z0-9]+" "|" | trimPrefix "|" | trimSuffix "|" }}
+                      {{ if and
+                        (lt $shown $block.limit)
+                        ($date.After $month)
+                        (eq ($date.After $week) (eq $block.week true))
+                        (findMatch $options.incident $title)
+                        (not (findMatch $options.skip $title))
+                        (or (not $names) (not (findMatch (concat "\\b(" $names ")\\b") $seen)))
+                      }}
+                        {{ $shown = add $shown 1 }}
+                        {{ $seen = concat $seen " " $topic " " (.String "story.short_summary") }}
+                        <details class="story{{ if $block.week }} story-week{{ end }}">
+                          <summary>
+                            <div class="story-title">{{ $title }}</div>
+                            <div class="size-h5">{{ .Int "story.unique_domains" }} outlets · <span {{ $date | toRelativeTime }}></span></div>
+                          </summary>
+                          <p>{{ .String "story.short_summary" | replaceMatches "\\s*\\[[^\\]]*#\\d+\\]|(?s)\n.*" "" }}</p>
+                          <a class="color-primary" href="https://news.kagi.com/cybersecurity/{{ $date | formatTime "20060102" }}1{{ .Int "story.cluster_number" }}/story">Full story on Kagi News</a>
+                        </details>
+                      {{ end }}
+                    {{ end }}
+                    {{ if and $block.week (not $shown) (not $failed) }}<p>Nothing major</p>{{ end }}
+                  {{ end }}
+                  {{ if $failed }}<p class="color-negative margin-top-10">Some news is unavailable</p>{{ end }}
+
+              - type: custom-api
+                title: Vulnerabilities
+                css-class: stories
+                cache: 1h
+                url: https://hn.algolia.com/api/v1/search_by_date
+                parameters:
+                  tags: story
+                  query: &words vulnerability vulnerabilities flaw flaws exploit exploited breach breached hacked CVE malware backdoor ransomware zero-day compromised RCE
+                  optionalWords: *words
+                  restrictSearchableAttributes: title
+                  typoTolerance: false
+                  numericFilters: points>100
+                  hitsPerPage: 200
+                options:
+                  blocks:
+                    - title: This week
+                      week: true
+                    - title: Earlier this month
+                  incident: (?i)\b(breach|hacked|vulnerab|flaws?\b|exploit|zero.?day|CVE-\d|malware|backdoor|ransomware|compromised|RCE\b)
+                  skip: (?i)\b(ask|show|tell|warn) hn\b|chat control|consumer|benchmark|jailbreak|years of
+                template: |
+                  {{ $failed := or (ne .Response.StatusCode 200) (not (.JSON.Exists "hits.0.title")) }}
+                  {{ if $failed }}<p class="color-negative">Hacker News search unavailable</p>{{ end }}
+                  {{ $options := .Options }}
+                  {{ $week := offsetNow "-168h" }}
+                  {{ $month := offsetNow "-720h" }}
+                  {{ $hits := .JSON.Array "hits" | sortByInt "points" "desc" }}
+                  {{ range .Options.blocks }}
+                    {{ $block := . }}
+                    {{ $shown := 0 }}
+                    <h3 class="story-period">{{ .title }}</h3>
+                    {{ range $hits }}
+                      {{ $title := .String "title" }}
+                      {{ $date := .String "created_at" | parseTime "rfc3339" }}
+                      {{ if and
+                        (lt $shown 5)
+                        ($date.After $month)
+                        (eq ($date.After $week) (eq $block.week true))
+                        (findMatch $options.incident $title)
+                        (not (findMatch $options.skip $title))
+                      }}
+                        {{ $shown = add $shown 1 }}
+                        {{ $comments := concat "https://news.ycombinator.com/item?id=" (.String "objectID") }}
+                        <div class="story{{ if $block.week }} story-week{{ end }}">
+                          <a class="story-title" href="{{ or (.String "url") $comments }}">{{ $title }}</a>
+                          <div class="size-h5">{{ .Int "points" }} points · <span {{ $date | toRelativeTime }}></span> · <a href="{{ $comments }}">{{ .Int "num_comments" }} comments</a></div>
+                        </div>
+                      {{ end }}
+                    {{ end }}
+                    {{ if not (or $shown $failed) }}<p>Nothing major</p>{{ end }}
+                  {{ end }}
+
+              - type: custom-api
+                title: Leaked accounts
+                cache: 6h
+                url: https://haveibeenpwned.com/api/v3/breaches
+                template: |
+                  {{ if or (ne .Response.StatusCode 200) (not (.JSON.Exists "0.Name")) }}
+                    <p class="color-negative">Breach list unavailable</p>
+                  {{ else }}
+                    {{ $shown := 0 }}
+                    {{ range .JSON.Array "" | sortByInt "PwnCount" "desc" }}
+                      {{ $date := .String "AddedDate" | parseTime "rfc3339" }}
+                      {{ if and (lt $shown 4) ($date.After (offsetNow "-720h")) (gt (.Int "PwnCount") 1000000) }}
+                        {{ $shown = add $shown 1 }}
+                        <a class="watch{{ if $date.After (offsetNow "-168h") }} watch-new{{ end }}" href="https://haveibeenpwned.com/Breach/{{ .String "Name" }}">
+                          <div class="color-highlight">{{ .String "Title" }}</div>
+                          <div class="size-h5">{{ .Int "PwnCount" | formatApproxNumber }} accounts · <span {{ $date | toRelativeTime }}></span></div>
+                        </a>
+                      {{ end }}
+                    {{ end }}
+                    {{ if not $shown }}<div class="watch watch-clear">No large leaks this month</div>{{ end }}
+                  {{ end }}
+
+              - type: custom-api
+                title: Known exploited
+                cache: 6h
+                url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+                options:
+                  watched: (?i)\b(linux|chromium|whatsapp|android|firefox|grafana|kubernetes|proxmox|docker|github|openssh|openssl|sudo|samba|postgresql|redis|cloudflare|ubiquiti|unifi|next\.js|home assistant)\b
+                template: |
+                  {{ if or (ne .Response.StatusCode 200) (not (.JSON.Exists "vulnerabilities.0.cveID")) }}
+                    <p class="color-negative">CISA feed unavailable</p>
+                  {{ else }}
+                    {{ $shown := 0 }}
+                    {{ range .JSON.Array "vulnerabilities" | sortByString "dateAdded" "desc" }}
+                      {{ $date := .String "dateAdded" | parseTime "dateonly" }}
+                      {{ if and (lt $shown 5) ($date.After (offsetNow "-720h")) (findMatch $.Options.watched (concat (.String "vendorProject") " " (.String "product"))) }}
+                        {{ $shown = add $shown 1 }}
+                        <a class="watch{{ if $date.After (offsetNow "-168h") }} watch-new{{ end }}" href="https://nvd.nist.gov/vuln/detail/{{ .String "cveID" }}">
+                          <div class="color-highlight">{{ .String "product" | replaceMatches "^Kernel$" "Linux kernel" }}</div>
+                          <div class="size-h5">{{ .String "cveID" }} · <span {{ $date | toRelativeTime }}></span></div>
+                        </a>
+                      {{ end }}
+                    {{ end }}
+                    {{ if not $shown }}<div class="watch watch-clear">Nothing on the watch list this month</div>{{ end }}
+                  {{ end }}
+
+      - size: small
+        widgets:
+          - type: custom-api
+            title: iPhone & Mac
+            cache: 1h
+            subrequests:
+              ios:
+                url: https://sofafeed.macadmins.io/v2/ios_data_feed.json
+              macos:
+                url: https://sofafeed.macadmins.io/v2/macos_data_feed.json
+            template: |
+              {{ define "apple-status" }}
+                {{ if or (ne .Response.StatusCode 200) (not (.JSON.Exists "OSVersions.0.SecurityReleases.0")) }}
+                  <p class="color-negative">Apple update feed unavailable</p>
+                {{ else }}
+                  {{ $latest := .JSON.Get "OSVersions.0.SecurityReleases.0" }}
+                  {{ $os := $latest.String "UpdateName" | findMatch "^(iOS|macOS)" }}
+                  {{ $status := "" }}
+                  {{ range .JSON.Array "OSVersions.0.SecurityReleases" }}
+                    {{ $released := .String "ReleaseDate" | parseTime "rfc3339" }}
+                    {{ if and (not $status) (.Exists "ActivelyExploitedCVEs.0") ($released.After (offsetNow "-720h")) }}
+                      {{ $status = "exploited" }}
+                      <a class="watch{{ if $released.After (offsetNow "-168h") }} watch-new{{ end }}" href="{{ .String "SecurityInfo" }}">
+                        <div class="color-highlight">{{ $os }} {{ $latest.String "ProductVersion" }}</div>
+                        <div class="size-h5">Exploited flaw fixed <span {{ $released | toRelativeTime }}></span> ago in {{ .String "ProductVersion" }}</div>
+                      </a>
+                    {{ end }}
+                  {{ end }}
+                  {{ if not $status }}
+                    <div class="watch watch-clear">
+                      <div class="color-highlight">{{ $os }} {{ $latest.String "ProductVersion" }}</div>
+                      <div class="size-h5">No exploited flaws this month</div>
+                    </div>
+                  {{ end }}
+                {{ end }}
+              {{ end }}
+              {{ template "apple-status" (.Subrequest "ios") }}
+              {{ template "apple-status" (.Subrequest "macos") }}
+
+          - type: custom-api
+            title: Cluster
+            cache: 1h
+            url: https://kubernetes.io/docs/reference/issues-security/official-cve-feed/index.json
+            subrequests:
+              Talos:
+                url: https://api.github.com/repos/siderolabs/talos/security-advisories
+              Cilium:
+                url: https://api.github.com/repos/cilium/cilium/security-advisories
+              Istio:
+                url: https://api.github.com/repos/istio/istio/security-advisories
+              Flux:
+                url: https://api.github.com/repos/fluxcd/flux2/security-advisories
+              Rook:
+                url: https://api.github.com/repos/rook/rook/security-advisories
+              External Secrets:
+                url: https://api.github.com/repos/external-secrets/external-secrets/security-advisories
+              Pocket ID:
+                url: https://api.github.com/repos/pocket-id/pocket-id/security-advisories
+              Jellyfin:
+                url: https://api.github.com/repos/jellyfin/jellyfin/security-advisories
+              Home Assistant:
+                url: https://api.github.com/repos/home-assistant/core/security-advisories
+              Paperless:
+                url: https://api.github.com/repos/paperless-ngx/paperless-ngx/security-advisories
+            options:
+              projects: [Talos, Cilium, Istio, Flux, Rook, External Secrets, Pocket ID, Jellyfin, Home Assistant, Paperless]
+            template: |
+              {{ $week := offsetNow "-168h" }}
+              {{ $month := offsetNow "-720h" }}
+              {{ $quiet := true }}
+              {{ $failed := false }}
+              {{ if or (ne .Response.StatusCode 200) (not (.JSON.Exists "items.0.id")) }}
+                {{ $quiet = false }}
+                <p class="color-negative">Kubernetes feed unavailable</p>
+              {{ end }}
+              {{ range .JSON.Array "items" | sortByTime "date_published" "rfc3339" "desc" }}
+                {{ $date := .String "date_published" | parseTime "rfc3339" }}
+                {{ if and ($date.After $month) (not (findMatch "^(cluster-api|ingress-nginx|@kubernetes/)" (.String "summary"))) }}
+                  {{ $quiet = false }}
+                  <a class="watch{{ if $date.After $week }} watch-new{{ end }}" href="{{ .String "url" }}">
+                    <div class="color-highlight">Kubernetes <span class="size-h5 color-subdue" {{ $date | toRelativeTime }}></span></div>
+                    <div class="size-h5 text-truncate-2-lines">{{ .String "summary" }}</div>
+                  </a>
+                {{ end }}
+              {{ end }}
+              {{ range $project := .Options.projects }}
+                {{ $feed := $.Subrequest $project }}
+                {{ if ne $feed.Response.StatusCode 200 }}
+                  {{ $failed = true }}
+                {{ else }}
+                  {{ $serious := 0 }}
+                  {{ $newest := $feed.JSON.Get "none" }}
+                  {{ range $feed.JSON.Array "" | sortByTime "published_at" "rfc3339" "asc" }}
+                    {{ if and ((.String "published_at" | parseTime "rfc3339").After $month) (findMatch "high|critical" (.String "severity")) }}
+                      {{ $serious = add $serious 1 }}
+                      {{ $newest = .Get "@this" }}
+                    {{ end }}
+                  {{ end }}
+                  {{ if $serious }}
+                    {{ $quiet = false }}
+                    {{ $date := $newest.String "published_at" | parseTime "rfc3339" }}
+                    <a class="watch{{ if $date.After $week }} watch-new{{ end }}" href="{{ $newest.String "html_url" }}">
+                      <div class="color-highlight">{{ $project }} <span class="size-h5 color-subdue" {{ $date | toRelativeTime }}></span>{{ if gt $serious 1 }}<span class="size-h5 color-subdue"> · {{ $serious }} serious flaws</span>{{ end }}</div>
+                      <div class="size-h5 text-truncate-2-lines">{{ $newest.String "summary" }}</div>
+                    </a>
+                  {{ end }}
+                {{ end }}
+              {{ end }}
+              {{ if $failed }}
+                <p class="color-negative margin-top-10">Some project feeds are unavailable</p>
+              {{ else if $quiet }}
+                <div class="watch watch-clear">No serious flaws this month</div>
+              {{ end }}
+
+          - type: rss
+            title: Arch Linux
+            css-class: watch-feed
+            limit: 3
+            feeds:
+              - url: https://archlinux.org/feeds/news/
+                title: Arch news
   - name: News
     head-widgets:
       - type: markets
