@@ -1,0 +1,213 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: bluemap
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      web:
+        annotations:
+          reloader.stakater.com/auto: "true"
+          glance/name: Minecraft Map
+          glance/show: "true"
+          glance/startpage: "false"
+          glance/same-tab: "true"
+          glance/icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/minecraft.png
+          glance/description: "Map of the Minecraft world."
+          glance/url: https://map.juno.moe
+        pod:
+          labels:
+            istio.io/rev: "1-32"
+        containers:
+          app:
+            image:
+              repository: docker.io/nginxinc/nginx-unprivileged
+              tag: 1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8080
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
+              readiness: *probes
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 101
+              runAsGroup: 101
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: RuntimeDefault }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+      render:
+        type: cronjob
+        cronjob:
+          schedule: "0 8 */3 * *"
+          timeZone: Europe/Paris
+          concurrencyPolicy: Forbid
+          backoffLimit: 1
+          activeDeadlineSeconds: 43200
+          successfulJobsHistory: 0
+          failedJobsHistory: 1
+        pod:
+          restartPolicy: Never
+          terminationGracePeriodSeconds: 120
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 2000
+            fsGroup: 2000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile: { type: RuntimeDefault }
+        containers:
+          app:
+            image:
+              repository: ghcr.io/bluemap-minecraft/bluemap
+              tag: v5.31@sha256:5826e8e0239d65fc02d3bc1312598cbf329452152b4f334b1296cb4e1637fae3
+            command: ["/bin/sh", "/scripts/render.sh"]
+            env:
+              # renovate: datasource=custom.minecraft-release
+              MINECRAFT_VERSION: "26.3"
+              JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1Gi
+              limits:
+                cpu: "2"
+                memory: 2Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+    service:
+      app:
+        controller: web
+        ports:
+          http:
+            port: *port
+    persistence:
+      map:
+        existingClaim: bluemap
+        advancedMounts:
+          web:
+            app:
+              - path: /web
+                readOnly: true
+          render:
+            app:
+              - path: /web
+      nginx:
+        type: configMap
+        name: bluemap-nginx
+        advancedMounts:
+          web:
+            app:
+              - path: /etc/nginx/conf.d/default.conf
+                subPath: default.conf
+                readOnly: true
+      config:
+        type: emptyDir
+        advancedMounts:
+          render:
+            app:
+              - path: /config
+      config-files:
+        type: configMap
+        name: bluemap-config
+        advancedMounts:
+          render:
+            app:
+              - path: /config/core.conf
+                subPath: core.conf
+                readOnly: true
+              - path: /config/webapp.conf
+                subPath: webapp.conf
+                readOnly: true
+              - path: /config/webserver.conf
+                subPath: webserver.conf
+                readOnly: true
+              - path: /config/maps/overworld.conf
+                subPath: overworld.conf
+                readOnly: true
+              - path: /config/storages/file.conf
+                subPath: file.conf
+                readOnly: true
+      scripts:
+        type: configMap
+        name: bluemap-scripts
+        advancedMounts:
+          render:
+            app:
+              - path: /scripts
+                readOnly: true
+      data:
+        type: emptyDir
+        sizeLimit: 1Gi
+        advancedMounts:
+          render:
+            app:
+              - path: /data
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          web:
+            app:
+              - path: /tmp
+          render:
+            app:
+              - path: /tmp
+      # Throwaway clone: mounting the live volume would block Minecraft from moving nodes.
+      world:
+        type: custom
+        volumeSpec:
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes: ["ReadWriteOnce"]
+                storageClassName: ceph-block
+                dataSource:
+                  kind: PersistentVolumeClaim
+                  name: minecraft
+                resources:
+                  requests:
+                    storage: 20Gi
+        advancedMounts:
+          render:
+            app:
+              - path: /world
+                subPath: The Forgotten Realm
+                readOnly: true

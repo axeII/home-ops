@@ -1,0 +1,32 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/peerauthentication_v1.json
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: bluemap-web
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bluemap
+      app.kubernetes.io/controller: web
+  mtls:
+    mode: STRICT
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: bluemap-web
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bluemap
+      app.kubernetes.io/controller: web
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/istio-gateways/sa/external"]
+      to:
+        - operation:
+            methods: ["GET", "HEAD"]

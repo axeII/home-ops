@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.istio.io/virtualservice_v1.json
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: bluemap
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      path: /healthz
+spec:
+  gateways:
+    - istio-gateways/istio-external
+  hosts:
+    - map.juno.moe
+  http:
+    - route:
+        - destination:
+            host: bluemap.default.svc.cluster.local
+            port:
+              number: 8080
