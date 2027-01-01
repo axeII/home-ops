@@ -40,6 +40,14 @@ spec:
     podSecurityContext:
       fsGroup: 2000
       fsGroupChangePolicy: "OnRootMismatch"
+    extraPodSpec:
+      automountServiceAccountToken: "false"
+      enableServiceLinks: "false"
+    # Without this, lookups try cluster search domains first, which the DNS policy refuses.
+    dnsConfig:
+      options:
+        - name: ndots
+          value: "1"
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
