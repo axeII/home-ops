@@ -50,6 +50,33 @@ pages:
             search-engine: kagi
             autofocus: true
 
+          - type: custom-api
+            hide-header: true
+            frameless: true
+            cache: 1h
+            url: https://sofafeed.macadmins.io/v2/ios_data_feed.json
+            subrequests:
+              macos:
+                url: https://sofafeed.macadmins.io/v2/macos_data_feed.json
+            template: |
+              {{ define "apple-update" }}
+                {{ if or (ne .Response.StatusCode 200) (not (.JSON.Exists "OSVersions.0.SecurityReleases.0")) }}
+                  <div class="text-center color-negative">Apple update feed unavailable</div>
+                {{ end }}
+                {{ $latest := .JSON.String "OSVersions.0.Latest.ProductVersion" }}
+                {{ range .JSON.Array "OSVersions.0.SecurityReleases" }}
+                  {{ $released := .String "ReleaseDate" | parseTime "rfc3339" }}
+                  {{ if and (.Exists "ActivelyExploitedCVEs.0") ($released.After (offsetNow "-720h")) }}
+                    <a class="block text-center color-negative" href="{{ .String "SecurityInfo" }}">
+                      Update to {{ .String "UpdateName" | findMatch "^(iOS|macOS)" }} {{ $latest }}: fixes a flaw used in attacks (<span {{ $released | toRelativeTime }}></span> old)
+                    </a>
+                    {{ break }}
+                  {{ end }}
+                {{ end }}
+              {{ end }}
+              {{ template "apple-update" . }}
+              {{ template "apple-update" (.Subrequest "macos") }}
+
           - type: extension
             url: http://glance-k8s-extension:8080/extension/apps
             allow-potentially-dangerous-html: true
@@ -207,6 +234,15 @@ pages:
                 collapse-after: 10
               - type: lobsters
                 sort-by: hot
+                limit: 18
+                collapse-after: 10
+              - type: rss
+                title: Security
+                feeds:
+                  - url: https://www.bleepingcomputer.com/feed/
+                    title: BleepingComputer
+                  - url: https://feeds.feedburner.com/TheHackersNews
+                    title: The Hacker News
                 limit: 18
                 collapse-after: 10
               - type: rss
