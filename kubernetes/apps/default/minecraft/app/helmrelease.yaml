@@ -161,6 +161,7 @@ spec:
           - distanthorizons:beta+
           - spark:beta+
           - fabricexporter:beta+
+          - civillis:beta+
   valuesFrom:
     - kind: Secret
       name: *secret
