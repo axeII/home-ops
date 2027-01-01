@@ -72,7 +72,7 @@ spec:
           timeZone: Europe/Paris
           concurrencyPolicy: Forbid
           backoffLimit: 1
-          activeDeadlineSeconds: 43200
+          activeDeadlineSeconds: 172800
           successfulJobsHistory: 0
           failedJobsHistory: 1
         pod:
