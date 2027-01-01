@@ -61,7 +61,7 @@ spec:
           03-migrate:
             image: &backendImage
               repository: ghcr.io/securo-finance/securo-backend
-              tag: 0.28.0@sha256:aab0ed21019ef0f1f3da1b8557f27a9ea13dba440e828b754d17238862bfcb6a
+              tag: 0.30.0@sha256:e8be4b7641f9aac9bb3af4466b33543f097b09d392bc0aba686837a5c9c86f21
             command:
               - sh
               - -c
@@ -148,7 +148,7 @@ spec:
           frontend:
             image:
               repository: ghcr.io/securo-finance/securo-frontend
-              tag: 0.28.0@sha256:526b6a7fbe5bdc3861335ad3f62f909f12a3a286a804192dfc58d337d875b443
+              tag: 0.30.0@sha256:7d68b68f1b3b6aebcdc6b9b7307f547868b981480eff3b6ed7294e0de963d631
             env:
               TZ: Europe/Paris
               # An IP on purpose: nginx resolves this at request time through cluster DNS,
