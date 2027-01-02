@@ -35,7 +35,7 @@ spec:
           library-dir:
             image: &image
               repository: docker.io/droppedneedle/droppedneedle
-              tag: v3.5.0@sha256:c72e1043697c1653382a71cd54fd55ca8f2b6d6e496bcd2baa3913eb2b184eae
+              tag: v3.6.1@sha256:b6e29eaf4f2e5030a0c683ad40406ceeeeea71510c2d4aa9af076436b78cf88b
             command: ["mkdir", "-p", "/media/Albums"]
             securityContext: &securityContext
               allowPrivilegeEscalation: false
