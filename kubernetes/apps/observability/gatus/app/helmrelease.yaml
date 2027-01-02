@@ -79,7 +79,7 @@ spec:
           gatus-sidecar:
             image:
               repository: ghcr.io/axeii/gatus-sidecar
-              tag: 0.6.2-virtualservice.1@sha256:ce37774c8be86f2e2783ca1db39960c09358f13487200dcc1b061d7a303f246e
+              tag: 0.6.2-virtualservice.2@sha256:7ad7b960cc74f0c6f74f679054200d1ad6a22200eb64d0ba1a45a1e56bf3a248
             args:
               - --auto-httproute
               - --auto-virtualservice
