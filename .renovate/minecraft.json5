@@ -8,7 +8,7 @@
         "(^|/)helmrelease\\.ya?ml$"
       ],
       "matchStrings": [
-        "# renovate: datasource=custom\\.minecraft-release\\s+(?:version|MINECRAFT_VERSION):\\s+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+        "# renovate: datasource=custom\\.minecraft-release\\s+version:\\s+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
       ],
       "datasourceTemplate": "custom.minecraft-release",
       "depNameTemplate": "minecraft-release",
@@ -29,12 +29,12 @@
     }
   ],
   "customDatasources": {
-    // Newest release that all 7 mods support. Keep the list and the 7s in step with modrinth.projects in the HelmRelease.
+    // Newest release that all 8 mods support. Keep the list and the 8s in step with modrinth.projects in the HelmRelease.
     "minecraft-release": {
-      "defaultRegistryUrlTemplate": 'https://api.modrinth.com/v2/projects?ids=["fabric-api","worldedit","ferrite-core","lithium","distanthorizons","spark","fabricexporter"]',
+      "defaultRegistryUrlTemplate": 'https://api.modrinth.com/v2/projects?ids=["fabric-api","worldedit","ferrite-core","lithium","distanthorizons","spark","fabricexporter","bluemap"]',
       "format": "json",
       "transformTemplates": [
-        "($mods := $; $supported := $distinct($mods.game_versions)[$match($, /^[0-9]+([.][0-9]+)+$/)][($v := $; $count($mods) = 7 and $count($mods[$v in game_versions]) = 7)]; {\"releases\": [$supported.{\"version\": $}], \"sourceUrl\": \"https://minecraft.net\", \"homepage\": \"https://minecraft.net\"})"
+        "($mods := $; $supported := $distinct($mods.game_versions)[$match($, /^[0-9]+([.][0-9]+)+$/)][($v := $; $count($mods) = 8 and $count($mods[$v in game_versions]) = 8)]; {\"releases\": [$supported.{\"version\": $}], \"sourceUrl\": \"https://minecraft.net\", \"homepage\": \"https://minecraft.net\"})"
       ]
     },
     "minecraft-snapshot": {

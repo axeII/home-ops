@@ -12,16 +12,11 @@ configMapGenerator:
   - name: bluemap-config
     files:
       - core.conf=./resources/core.conf
-      - file.conf=./resources/file.conf
       - overworld.conf=./resources/overworld.conf
       - webapp.conf=./resources/webapp.conf
-      - webserver.conf=./resources/webserver.conf
   - name: bluemap-nginx
     files:
       - default.conf=./resources/nginx.conf
-  - name: bluemap-scripts
-    files:
-      - render.sh=./resources/render.sh
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

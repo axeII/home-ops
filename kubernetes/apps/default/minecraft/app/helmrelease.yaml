@@ -107,6 +107,43 @@ spec:
           - name: config-patches
             configMap:
               name: minecraft-config-patches
+      - volumeMounts:
+          - name: bluemap-maps
+            mountPath: /bluemap-maps
+            subPath: maps
+        volumes:
+          - name: bluemap-maps
+            persistentVolumeClaim:
+              claimName: bluemap
+      - volumeMounts:
+          - name: bluemap-config
+            mountPath: /config/bluemap/core.conf
+            subPath: core.conf
+            readOnly: true
+          - name: bluemap-config
+            mountPath: /config/bluemap/plugin.conf
+            subPath: plugin.conf
+            readOnly: true
+          - name: bluemap-config
+            mountPath: /config/bluemap/webapp.conf
+            subPath: webapp.conf
+            readOnly: true
+          - name: bluemap-config
+            mountPath: /config/bluemap/webserver.conf
+            subPath: webserver.conf
+            readOnly: true
+          - name: bluemap-config
+            mountPath: /config/bluemap/maps/overworld.conf
+            subPath: overworld.conf
+            readOnly: true
+          - name: bluemap-config
+            mountPath: /config/bluemap/storages/file.conf
+            subPath: file.conf
+            readOnly: true
+        volumes:
+          - name: bluemap-config
+            configMap:
+              name: minecraft-bluemap-config
     serviceAnnotations:
       # mc-router only routes clients whose handshake carries one of these names,
       # so scans of the WAN IP get no status reply and cannot wake the server.
@@ -161,6 +198,7 @@ spec:
           - distanthorizons:beta+
           - spark:beta+
           - fabricexporter:beta+
+          - bluemap:beta+
   valuesFrom:
     - kind: Secret
       name: *secret
