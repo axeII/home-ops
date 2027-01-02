@@ -100,6 +100,7 @@ spec:
               - matchName: piston-meta.mojang.com
               - matchName: playerdb.co
               - matchName: sessionserver.mojang.com
+              - matchName: textures.minecraft.net
     - toFQDNs:
         - matchName: api.minecraftservices.com
         - matchName: api.modrinth.com
@@ -116,4 +117,10 @@ spec:
       toPorts:
         - ports:
             - port: "443"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: textures.minecraft.net
+      toPorts:
+        - ports:
+            - port: "80"
               protocol: TCP

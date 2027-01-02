@@ -15,6 +15,14 @@ configMapGenerator:
   - name: minecraft-config-patches
     files:
       - distant-horizons.json=./resources/distant-horizons.json
+  - name: minecraft-bluemap-config
+    files:
+      - core.conf=./resources/bluemap/core.conf
+      - plugin.conf=./resources/bluemap/plugin.conf
+      - webapp.conf=./resources/bluemap/webapp.conf
+      - webserver.conf=./resources/bluemap/webserver.conf
+      - overworld.conf=./resources/bluemap/maps/overworld.conf
+      - file.conf=./resources/bluemap/storages/file.conf
 generatorOptions:
   disableNameSuffixHash: true
   annotations:
