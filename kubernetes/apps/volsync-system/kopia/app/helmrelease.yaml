@@ -79,14 +79,6 @@ spec:
         ports:
           http:
             port: *port
-    route:
-      app:
-        hostnames:
-          - "{{ .Release.Name }}.juno.moe"
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
     configMaps:
       config:
         data:

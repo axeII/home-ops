@@ -82,25 +82,12 @@ spec:
         controller: glance
         ports:
           http:
-            port: &port 80
+            port: 80
       k8s-extension:
         controller: glance
         ports:
           http:
             port: 8080
-    route:
-      glance:
-        hostnames:
-          - glance.juno.moe
-          - home.juno.moe
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - name: *app
-                port: *port
     persistence:
       config-file:
         type: configMap

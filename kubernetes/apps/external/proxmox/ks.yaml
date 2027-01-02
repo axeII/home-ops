@@ -6,9 +6,6 @@ metadata:
   name: external-proxmox
   namespace: external
 spec:
-  dependsOn:
-    - name: cilium-gateway
-      namespace: kube-system
   path: ./kubernetes/apps/external/proxmox/app
   prune: true
   sourceRef:

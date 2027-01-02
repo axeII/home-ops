@@ -81,7 +81,6 @@ spec:
               repository: ghcr.io/axeii/gatus-sidecar
               tag: 0.6.2-virtualservice.2@sha256:7ad7b960cc74f0c6f74f679054200d1ad6a22200eb64d0ba1a45a1e56bf3a248
             args:
-              - --auto-httproute
               - --auto-virtualservice
               - --gateway-name=istio-external
               - --gateway-name=istio-internal
@@ -99,7 +98,7 @@ spec:
       # The gatus ServiceAccount comes from rbac.yaml; don't let the chart create a clashing one
       createDefaultServiceAccount: false
     defaultPodOptions:
-      # gatus-sidecar reads HTTPRoutes and VirtualServices through the Kubernetes API
+      # gatus-sidecar reads VirtualServices through the Kubernetes API
       automountServiceAccountToken: true
       dnsConfig:
         options:
@@ -109,22 +108,6 @@ spec:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
-    route:
-      app:
-        hostnames:
-          - "{{ .Release.Name }}.juno.moe"
-          - "status.juno.moe"
-        parentRefs:
-          # Internal only: the unauthenticated API lists every check, and the page
-          # is down with the house anyway, when Pushover is what reaches you.
-          # Revisit once Jellyfin and Seerr are public again.
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
     persistence:
       config:
         type: emptyDir

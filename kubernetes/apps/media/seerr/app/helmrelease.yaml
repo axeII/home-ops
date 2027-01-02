@@ -110,23 +110,6 @@ spec:
           - path: /app/config/logs
       tmp:
         type: emptyDir
-    route:
-      app:
-        annotations:
-          gatus.home-operations.com/endpoint: |
-            path: /api/v1/status
-        hostnames:
-          - requests.juno.moe
-        parentRefs:
-          # Internal only, like Jellyfin: without outside access to Jellyfin there is
-          # nothing to request from outside.
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
     service:
       app:
         ports:

@@ -259,28 +259,6 @@ spec:
         ports:
           redis:
             port: 6379
-    route:
-      app:
-        annotations:
-          gatus.home-operations.com/endpoint: |
-            path: /
-        hostnames:
-          - wardrobe.juno.moe
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - matches:
-              - path:
-                  type: PathPrefix
-                  value: /api/v1
-            backendRefs:
-              - identifier: backend
-                port: *backendPort
-          - backendRefs:
-              - identifier: frontend
-                port: *frontendPort
     persistence:
       uploads:
         existingClaim: *app

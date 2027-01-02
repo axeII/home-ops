@@ -5,9 +5,6 @@ metadata:
   name: external-grafana
   namespace: external
 spec:
-  dependsOn:
-    - name: cilium-gateway
-      namespace: kube-system
   path: ./kubernetes/apps/external/grafana/app
   prune: true
   sourceRef:

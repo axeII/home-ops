@@ -197,21 +197,6 @@ spec:
         ports:
           cdp:
             port: 9222
-    route:
-      app:
-        annotations:
-          gatus.home-operations.com/endpoint: |
-            path: /api/v1/health/ready
-        hostnames:
-          - recipes.juno.moe
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
     persistence:
       uploads:
         existingClaim: *app

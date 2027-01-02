@@ -159,18 +159,6 @@ spec:
             komga-sync:
               - path: /scripts
                 readOnly: true
-    route:
-      app:
-        hostnames:
-          - "{{ .Release.Name }}.juno.moe"
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
     service:
       app:
         ports:

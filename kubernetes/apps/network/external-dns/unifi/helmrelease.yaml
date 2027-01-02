@@ -57,11 +57,7 @@ spec:
     # No `crd` source: both DNSEndpoints (cloudflared tunnel CNAME, minecraft
     # WAN A record) are public-only. UniFi rejects the tunnel CNAME, which
     # failed every batch and froze all LAN records.
-    sources: ["gateway-httproute", "istio-virtualservice", "service"]
-    # .100 and .106 are the standby gateways
-    extraArgs:
-      - --exclude-target-net=192.168.69.100/32
-      - --exclude-target-net=192.168.69.106/32
+    sources: ["istio-virtualservice", "service"]
     txtOwnerId: k8s
     txtPrefix: k8s.
     domainFilters:

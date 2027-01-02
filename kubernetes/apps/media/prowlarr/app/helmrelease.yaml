@@ -130,18 +130,6 @@ spec:
                 subPath: logs
               - path: /tmp
                 subPath: tmp
-    route:
-      app:
-        hostnames:
-          - prowlarr.juno.moe
-        parentRefs:
-          - name: internal
-            namespace: kube-system
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
     service:
       app:
         controller: prowlarr
